@@ -131,7 +131,7 @@ class RpTest extends Command
 
                 $this->printSeparator($output, OutputInterface::VERBOSITY_NORMAL);
 
-                if (! $ignoreErrors && $result->getException()) {
+                if (! $ignoreErrors && $result->getException() instanceof \Throwable) {
                     return 1;
                 }
             }

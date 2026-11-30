@@ -25,10 +25,8 @@ function get_endpoint_uri(OpenIDClient $client, string $endpointMetadata): strin
             ->getMtlsEndpointAliases()['token_endpoint'] ?? null;
     }
 
-    if ($endpoint === null) {
-        /** @var null|string $endpoint */
-        $endpoint = $client->getIssuer()->getMetadata()->get($endpointMetadata);
-    }
+    /** @var null|string $endpoint */
+    $endpoint ??= $client->getIssuer()->getMetadata()->get($endpointMetadata);
 
     if (! \is_string($endpoint)) {
         throw new RuntimeException('Unable to retrieve the token endpoint');

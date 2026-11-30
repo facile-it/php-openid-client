@@ -180,9 +180,7 @@ final readonly class AuthorizationService
             throw new RuntimeException('Unable to fetch token without a code');
         }
 
-        if (null === $redirectUri) {
-            $redirectUri = $client->getMetadata()->getRedirectUris()[0] ?? null;
-        }
+        $redirectUri ??= $client->getMetadata()->getRedirectUris()[0] ?? null;
 
         if (null === $redirectUri) {
             throw new InvalidArgumentException('A redirect_uri should be provided');
