@@ -13,11 +13,12 @@ use Override;
 use function json_decode;
 
 /**
- * @psalm-type OAuth2ErrorType = array{}&array{
+ * @psalm-type OAuth2ErrorType = array<string, mixed>&array{
  *     error: string,
  *     error_description?: string,
  *     error_uri?: string,
  *     state?: string,
+ *     ...
  * }
  */
 final class OAuth2Exception extends RuntimeException implements JsonSerializable
