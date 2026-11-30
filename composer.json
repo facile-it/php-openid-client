@@ -32,7 +32,6 @@
     ],
     "require": {
         "php": "^8.2",
-        "ext-json": "*",
         "facile-it/php-jose-verifier": "^1.0",
         "php-http/discovery": "^1.6",
         "psr/http-client": "^1.0",
@@ -84,7 +83,7 @@
         "phpunit/phpunit": "^10.5.60 || ^11.5.46 || ^12.0.0",
         "rector/rector": "2.3.9",
         "symfony/console": "^4.3 || ^5.0 || ^6.0 || ^7.0 || ^8.0",
-        "vimeo/psalm": "^6.14.3"
+        "vimeo/psalm": "^6.14.3 || ^7.0.0"
     },
     "suggest": {
         "facile-it/php-oauth2-http-client": "To use a PSR HTTP client to interact with OAuth2/OpenID protected APIs",
