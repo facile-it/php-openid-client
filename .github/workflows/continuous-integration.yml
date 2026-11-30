@@ -47,7 +47,7 @@ jobs:
         uses: ramsey/composer-install@v4
 
       - name: "Run psalm"
-        run: "vendor/bin/psalm --long-progress --output-format=github --report=psalm.sarif --php-version=${{ matrix.php-version }}"
+        run: "vendor/bin/psalm --long-progress --output-format=github --report=psalm.sarif"
 
       - name: "Upload SARIF file"
         uses: github/codeql-action/upload-sarif@v4.39.4
