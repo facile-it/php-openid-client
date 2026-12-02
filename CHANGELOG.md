@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Release notes are also published on [GitHub Releases](https://github.com/facile-it/php-openid-client/releases).
 
+## [1.1.1] - 2026-12-02
+ - Add missing LICENSE
+
 ## [1.1.0] - 2026-12-01
  - [INTERNAL] Use Rector, improve code quality
 
