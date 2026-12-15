@@ -53,7 +53,7 @@ jobs:
         run: "vendor/bin/psalm --long-progress --output-format=github --report=psalm.sarif"
 
       - name: "Upload SARIF file"
-        uses: github/codeql-action/upload-sarif@v4.39.5
+        uses: github/codeql-action/upload-sarif@v4.39.6
         continue-on-error: true
         with:
           sarif_file: psalm.sarif
