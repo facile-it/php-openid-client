@@ -32,7 +32,7 @@
     ],
     "require": {
         "php": "^8.2",
-        "facile-it/php-jose-verifier": "^1.0",
+        "facile-it/php-jose-verifier": "^1.0.2",
         "php-http/discovery": "^1.6",
         "psr/http-client": "^1.0",
         "psr/http-client-implementation": "^1.0",
@@ -43,7 +43,7 @@
         "psr/http-server-middleware": "^1.0",
         "spomky-labs/aes-key-wrap": "^7.0",
         "symfony/polyfill-php83": "^1.33",
-        "web-token/jwt-library": "^4.0"
+        "web-token/jwt-library": "^4.3"
     },
     "autoload": {
         "files": [
