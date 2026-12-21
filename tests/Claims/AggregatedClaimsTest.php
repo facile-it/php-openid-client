@@ -7,6 +7,7 @@ namespace Facile\OpenIDClientTest\Claims;
 use Facile\JoseVerifier\JWK\JwksProviderInterface;
 use Facile\OpenIDClient\Claims\AggregateParser;
 use Facile\OpenIDClient\Client\ClientInterface;
+use Facile\OpenIDClient\Exception\InvalidArgumentException;
 use Facile\OpenIDClient\Issuer\IssuerBuilderInterface;
 use Facile\OpenIDClient\Issuer\IssuerInterface;
 use Facile\OpenIDClient\Issuer\Metadata\IssuerMetadataInterface;
@@ -20,6 +21,7 @@ use Jose\Component\Signature\JWSBuilder;
 use Jose\Component\Signature\JWSVerifier;
 use Jose\Component\Signature\Serializer\CompactSerializer;
 use Jose\Component\Signature\Serializer\JWSSerializer;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Prophecy\Argument;
 
 use function json_encode;
@@ -79,7 +81,47 @@ class AggregatedClaimsTest extends TestCase
         self::assertSame($claims, $unpacked);
     }
 
-    public function testUnpackAggregatedClaims(): void
+    #[DataProvider('unsecuredJwtProvider')]
+    public function testUnpackAggregatedClaimsRejectsUnsecuredJWTByDefault(string $jwt): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Unsecured claim source JWTs are not allowed');
+
+        $JWSVerifier = $this->prophesize(JWSVerifier::class);
+        $issuerBuilder = $this->prophesize(IssuerBuilderInterface::class);
+        $client = $this->prophesize(ClientInterface::class);
+        $issuer = $this->prophesize(IssuerInterface::class);
+
+        $client->getIssuer()->willReturn($issuer->reveal());
+
+        $service = new AggregateParser(
+            $issuerBuilder->reveal(),
+            new AlgorithmManager([]),
+            $JWSVerifier->reveal(),
+        );
+
+        $service->unpack($client->reveal(), [
+            '_claim_names' => [
+                'eye_color' => 'src1',
+            ],
+            '_claim_sources' => [
+                'src1' => [
+                    'JWT' => $jwt,
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function unsecuredJwtProvider(): iterable
+    {
+        yield 'empty signature' => ['eyJhbGciOiJub25lIn0.eyJleWVfY29sb3IiOiAiYmx1ZSJ9.'];
+        yield 'non-empty signature' => ['eyJhbGciOiJub25lIn0.eyJleWVfY29sb3IiOiAiYmx1ZSJ9.signature'];
+    }
+
+    public function testUnpackAggregatedClaimsWithOptIn(): void
     {
         $jwt = 'eyJhbGciOiJub25lIn0.eyJleWVfY29sb3IiOiAiYmx1ZSIsICJzaG9lX3NpemUiOiA4fQ.';
 
@@ -94,6 +136,8 @@ class AggregatedClaimsTest extends TestCase
             $issuerBuilder->reveal(),
             new AlgorithmManager([]),
             $JWSVerifier->reveal(),
+            null,
+            true,
         );
 
         $claims = [
@@ -115,6 +159,34 @@ class AggregatedClaimsTest extends TestCase
         self::assertSame(8, $unpacked['shoe_size'] ?? null);
         self::assertArrayNotHasKey('_claim_names', $unpacked);
         self::assertArrayNotHasKey('_claim_sources', $unpacked);
+    }
+
+    public function testUnpackAggregatedClaimsWithOptInRejectsNonEmptySignature(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Unsecured claim source JWT must have an empty signature');
+
+        $JWSVerifier = $this->prophesize(JWSVerifier::class);
+        $issuerBuilder = $this->prophesize(IssuerBuilderInterface::class);
+        $client = $this->prophesize(ClientInterface::class);
+        $issuer = $this->prophesize(IssuerInterface::class);
+
+        $client->getIssuer()->willReturn($issuer->reveal());
+
+        (new AggregateParser(
+            $issuerBuilder->reveal(),
+            new AlgorithmManager([]),
+            $JWSVerifier->reveal(),
+            null,
+            true,
+        ))->unpack($client->reveal(), [
+            '_claim_names' => ['eye_color' => 'src1'],
+            '_claim_sources' => [
+                'src1' => [
+                    'JWT' => 'eyJhbGciOiJub25lIn0.eyJleWVfY29sb3IiOiAiYmx1ZSJ9.signature',
+                ],
+            ],
+        ]);
     }
 
     public function testUnpackAggregatedClaimsWithSignedJWT(): void

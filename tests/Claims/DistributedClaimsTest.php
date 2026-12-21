@@ -17,6 +17,7 @@ use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 use function Facile\OpenIDClient\base64url_encode;
 use function implode;
@@ -83,7 +84,75 @@ class DistributedClaimsTest extends TestCase
         self::assertSame($claims, $distributed);
     }
 
-    public function testUnpackAggregatedClaims(): void
+    #[DataProvider('unsecuredJwtProvider')]
+    public function testUnpackDistributedClaimsRejectsUnsecuredJWTByDefault(string $jwt): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Unable to fetch distributed claim for "src1"');
+
+        $JWSVerifier = $this->prophesize(JWSVerifier::class);
+        $issuerBuilder = $this->prophesize(IssuerBuilderInterface::class);
+        $httpClient = $this->prophesize(HttpClient::class);
+        $requestFactory = $this->prophesize(RequestFactoryInterface::class);
+        $client = $this->prophesize(ClientInterface::class);
+        $issuer = $this->prophesize(IssuerInterface::class);
+        $request = $this->prophesize(RequestInterface::class);
+        $response = $this->prophesize(ResponseInterface::class);
+        $stream = $this->prophesize(StreamInterface::class);
+
+        $requestFactory->createRequest('GET', 'https://endpoint.url/claims')
+            ->willReturn($request->reveal());
+        $request->withHeader('accept', 'application/jwt')
+            ->willReturn($request->reveal());
+        $response->getStatusCode()->willReturn(201);
+        $response->getBody()->willReturn($stream->reveal());
+        $stream->__toString()->willReturn($jwt);
+        $httpClient->sendRequest($request->reveal())
+            ->willReturn($response->reveal());
+        $client->getIssuer()->willReturn($issuer->reveal());
+
+        $service = new DistributedParser(
+            $issuerBuilder->reveal(),
+            $httpClient->reveal(),
+            $requestFactory->reveal(),
+            new AlgorithmManager([]),
+            $JWSVerifier->reveal(),
+        );
+
+        $service->fetch($client->reveal(), [
+            '_claim_names' => [
+                'age' => 'src1',
+            ],
+            '_claim_sources' => [
+                'src1' => [
+                    'endpoint' => 'https://endpoint.url/claims',
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function unsecuredJwtProvider(): iterable
+    {
+        yield 'empty signature' => [
+            implode('.', [
+                base64url_encode((string) json_encode(['alg' => 'none'])),
+                base64url_encode((string) json_encode(['age' => 30])),
+                '',
+            ]),
+        ];
+        yield 'non-empty signature' => [
+            implode('.', [
+                base64url_encode((string) json_encode(['alg' => 'none'])),
+                base64url_encode((string) json_encode(['age' => 30])),
+                'signature',
+            ]),
+        ];
+    }
+
+    public function testUnpackDistributedClaimsWithOptIn(): void
     {
         $jwt = implode('.', [
             base64url_encode((string) json_encode(['alg' => 'none'])),
@@ -124,6 +193,8 @@ class DistributedClaimsTest extends TestCase
             $requestFactory->reveal(),
             new AlgorithmManager([]),
             $JWSVerifier->reveal(),
+            null,
+            true,
         );
 
         $claims = [
