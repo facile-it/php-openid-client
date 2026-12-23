@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Release notes are also published on [GitHub Releases](https://github.com/facile-it/php-openid-client/releases).
 
+## [Unreleased]
+
+### Security
+
+- The default `AlgorithmManagerBuilder` no longer registers the `none` algorithm ([RFC 8725 §3.2](https://www.rfc-editor.org/rfc/rfc8725.html#section-3.2)): JWTs are no longer generated unsecured unless the caller asks for it explicitly. Explicit unsecured paths (request object with `alg: none`, claim sources with `allowUnsecuredClaimSources`) are unaffected.
+
 ## [1.2.0] - 2026-12-21
 Three small changes to avoid possible `alg:none` vulnerabilities:
 - SECURITY - bump facile-it/php-jose-verifier to `^1.0.2` (to include fix for [GHSA-mjwm-wjvw-c654](https://github.com/facile-it/php-jose-verifier/security/advisories/GHSA-mjwm-wjvw-c654))
