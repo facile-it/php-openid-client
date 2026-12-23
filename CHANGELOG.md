@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Release notes are also published on [GitHub Releases](https://github.com/facile-it/php-openid-client/releases).
 
+## [Unreleased]
+
+### Security
+
+- `RequestObjectFactory` now throws `InvalidArgumentException` when `request_object_signing_alg` is not set, instead of silently signing the request object with `none` ([RFC 8725 §3.2](https://www.rfc-editor.org/rfc/rfc8725.html#section-3.2)). Explicit `alg: none` remains allowed.
+
 ## [1.2.0] - 2026-12-21
 Three small changes to avoid possible `alg:none` vulnerabilities:
 - SECURITY - bump facile-it/php-jose-verifier to `^1.0.2` (to include fix for [GHSA-mjwm-wjvw-c654](https://github.com/facile-it/php-jose-verifier/security/advisories/GHSA-mjwm-wjvw-c654))
