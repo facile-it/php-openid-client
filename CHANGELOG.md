@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Release notes are also published on [GitHub Releases](https://github.com/facile-it/php-openid-client/releases).
 
+## [Unreleased]
+
+### Fixed
+
+- `get_endpoint_uri()` now looks up the mTLS endpoint alias by the requested endpoint name (RFC 8705 §5): previously introspection and revocation requests with a `tls_client_auth` auth method were sent to the token endpoint alias, or silently to the plain endpoint when that alias was missing.
+
 ## [1.2.0] - 2026-12-21
 Three small changes to avoid possible `alg:none` vulnerabilities:
 - SECURITY - bump facile-it/php-jose-verifier to `^1.0.2` (to include fix for [GHSA-mjwm-wjvw-c654](https://github.com/facile-it/php-jose-verifier/security/advisories/GHSA-mjwm-wjvw-c654))
