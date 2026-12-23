@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Release notes are also published on [GitHub Releases](https://github.com/facile-it/php-openid-client/releases).
 
+## [Unreleased]
+
+### Security
+
+- `AuthorizationService::callback()` now compares the `state` returned by the OP with the one stored in the auth session (RFC 6749 §10.12, OIDC Core §3.1.2.1) using `hash_equals`, throwing `InvalidArgumentException` on mismatch; the check is skipped when the session carries no state, so applications that manage state themselves are unaffected.
+
 ## [1.2.0] - 2026-12-21
 Three small changes to avoid possible `alg:none` vulnerabilities:
 - SECURITY - bump facile-it/php-jose-verifier to `^1.0.2` (to include fix for [GHSA-mjwm-wjvw-c654](https://github.com/facile-it/php-jose-verifier/security/advisories/GHSA-mjwm-wjvw-c654))

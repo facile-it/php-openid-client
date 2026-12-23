@@ -140,6 +140,16 @@ final readonly class AuthorizationService
             $params,
             array_fill_keys($allowedParams, true),
         );
+
+        // RFC 6749 §10.12: the client must mitigate CSRF by comparing the
+        // state value returned on the callback with the one it sent. The
+        // check is skipped when the session carries no state (applications
+        // that manage state themselves).
+        $sessionState = $authSession?->getState();
+        if (null !== $sessionState && ! hash_equals($sessionState, $safeParams['state'] ?? '')) {
+            throw new InvalidArgumentException('State mismatch');
+        }
+
         $tokenSet = $this->tokenSetFactory->fromArray($safeParams);
 
         $idToken = $tokenSet->getIdToken();
