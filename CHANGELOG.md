@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Release notes are also published on [GitHub Releases](https://github.com/facile-it/php-openid-client/releases).
 
+## [Unreleased]
+
+### Security
+
+- `DiscoveryProvider::isAllowedUri()` now requires an anchored https scheme ([OIDC Discovery 1.0 §2](https://openid.net/specs/openid-connect-discovery-1_0.html#rfc.section.2), [RFC 8414 §5](https://www.rfc-editor.org/rfc/rfc8414.html#section-5)): the previous unanchored `https?://` match accepted plaintext issuers and strings like `javascript:https://x`. Http issuers are still routed by `RemoteProvider` to `WebFingerProvider`.
+
 ## [1.2.0] - 2026-12-21
 Three small changes to avoid possible `alg:none` vulnerabilities:
 - SECURITY - bump facile-it/php-jose-verifier to `^1.0.2` (to include fix for [GHSA-mjwm-wjvw-c654](https://github.com/facile-it/php-jose-verifier/security/advisories/GHSA-mjwm-wjvw-c654))
