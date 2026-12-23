@@ -12,12 +12,16 @@ use Facile\OpenIDClient\Client\Metadata\ClientMetadata;
 use Facile\OpenIDClient\Client\Metadata\ClientMetadataInterface;
 use Facile\OpenIDClient\Issuer\IssuerInterface;
 use Facile\OpenIDClient\Issuer\Metadata\IssuerMetadataInterface;
+use Facile\OpenIDClient\Exception\InvalidArgumentException;
 use Facile\OpenIDClient\Service\AuthorizationService;
+use Facile\OpenIDClient\Session\AuthSession;
 use Facile\OpenIDClient\Token\IdTokenVerifierBuilderInterface;
+use Facile\OpenIDClient\Token\TokenSetFactory;
 use Facile\OpenIDClient\Token\TokenSetFactoryInterface;
 use Facile\OpenIDClient\Token\TokenSetInterface;
 use Facile\OpenIDClient\Token\TokenVerifierBuilderInterface;
 use Facile\OpenIDClientTest\TestCase;
+use Prophecy\Argument;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Http\Message\RequestInterface;
@@ -206,5 +210,118 @@ class AuthorizationServiceTest extends TestCase
         $tokenSetResult = $service->callback($client, $callbackParams); // tokenSet contains forged claims
 
         $this->assertSame($tokenSetResult, $tokenSet->reveal());
+    }
+
+    /**
+     * Builds an AuthorizationService wired for the authorization-code
+     * callback flow: the token endpoint answers with a token set that has
+     * no id_token, so callback() ends after fetchToken() without touching
+     * the ID token verifier.
+     *
+     * @return array{AuthorizationService, OpenIDClient, AuthSession}
+     */
+    private function prepareCodeFlowCallback(): array
+    {
+        $tokenSetFactory = $this->prophesize(TokenSetFactoryInterface::class);
+        $httpClient = $this->prophesize(ClientInterface::class);
+        $requestFactory = $this->prophesize(RequestFactoryInterface::class);
+
+        $service = new AuthorizationService(
+            $tokenSetFactory->reveal(),
+            $httpClient->reveal(),
+            $requestFactory->reveal(),
+            $this->prophesize(IdTokenVerifierBuilderInterface::class)->reveal(),
+            $this->prophesize(TokenVerifierBuilderInterface::class)->reveal(),
+        );
+
+        $openIdClient = $this->prophesize(OpenIDClient::class);
+        $clientMetadata = $this->prophesize(ClientMetadataInterface::class);
+        $issuer = $this->prophesize(IssuerInterface::class);
+        $issuerMetadata = $this->prophesize(IssuerMetadataInterface::class);
+        $authMethodFactory = $this->prophesize(AuthMethodFactoryInterface::class);
+        $authMethod = $this->prophesize(AuthMethodInterface::class);
+        $request = $this->prophesize(RequestInterface::class);
+        $body = $this->prophesize(StreamInterface::class);
+        $response = $this->prophesize(ResponseInterface::class);
+        $responseBody = $this->prophesize(StreamInterface::class);
+
+        $openIdClient->getIssuer()->willReturn($issuer->reveal());
+        $openIdClient->getMetadata()->willReturn($clientMetadata->reveal());
+        $openIdClient->getHttpClient()->willReturn($httpClient->reveal());
+        $openIdClient->getAuthMethodFactory()->willReturn($authMethodFactory->reveal());
+        $clientMetadata->getClientId()->willReturn('clientId');
+        $clientMetadata->getTokenEndpointAuthMethod()->willReturn('none');
+        $clientMetadata->get('token_endpoint_auth_method')->willReturn('none');
+        $issuer->getMetadata()->willReturn($issuerMetadata->reveal());
+        $issuerMetadata->get('token_endpoint')->willReturn('https://op/token');
+        $authMethodFactory->create('none')->willReturn($authMethod->reveal());
+
+        $requestFactory->createRequest('POST', 'https://op/token')->willReturn($request->reveal());
+        $request->withHeader('content-type', 'application/x-www-form-urlencoded')->willReturn($request->reveal());
+        $request->getBody()->willReturn($body->reveal());
+        $body->write(Argument::any())->willReturn(null);
+        $authMethod->createRequest($request->reveal(), $openIdClient->reveal(), Argument::type('array'))->willReturn($request->reveal());
+
+        $response->getStatusCode()->willReturn(200);
+        $response->getBody()->willReturn($responseBody->reveal());
+        $responseBody->__toString()->willReturn('{"access_token": "the-access-token","token_type":"Bearer","expires_in":3600}');
+        $httpClient->sendRequest($request->reveal())->willReturn($response->reveal());
+
+        $tokenSetFactory->fromArray(Argument::type('array'))->will(
+            static fn(array $args): TokenSetInterface => (new TokenSetFactory())->fromArray($args[0]),
+        );
+
+        return [$service, $openIdClient->reveal(), new AuthSession()];
+    }
+
+    /**
+     * Regression test for the missing state validation in callback().
+     *
+     * RFC 6749 §10.12 (Cross-Site Request Forgery): the client mitigates the
+     * attack by comparing the `state` value returned on the callback with
+     * the one it sent; OpenID Connect Core 1.0 §3.1.2.1 defines `state` as
+     * the opaque value that maintains state between the request and the
+     * callback. AuthorizationService::callback() stores the response state
+     * in the token set but never compares it with AuthSession::getState(),
+     * so a forged callback (login CSRF) is accepted whenever no
+     * id_token/nonce check intervenes.
+     */
+    public function testCallbackRejectsStateMismatch(): void
+    {
+        [$service, $openIdClient, $session] = $this->prepareCodeFlowCallback();
+        $session->setState('session-state');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('State mismatch');
+
+        $service->callback($openIdClient, ['code' => 'the-code', 'state' => 'other-state'], 'https://app/callback', $session);
+    }
+
+    /**
+     * Guard test: a callback whose state matches the session state is
+     * accepted (this must keep working after the fix).
+     */
+    public function testCallbackAcceptsMatchingState(): void
+    {
+        [$service, $openIdClient, $session] = $this->prepareCodeFlowCallback();
+        $session->setState('same-state');
+
+        $tokenSet = $service->callback($openIdClient, ['code' => 'the-code', 'state' => 'same-state'], 'https://app/callback', $session);
+
+        self::assertSame('the-access-token', $tokenSet->getAccessToken());
+    }
+
+    /**
+     * Guard test: when the session carries no state (applications not using
+     * SessionCookieMiddleware manage state themselves), the check is skipped
+     * and the callback is not rejected.
+     */
+    public function testCallbackSkipsStateCheckWhenSessionHasNoState(): void
+    {
+        [$service, $openIdClient, $session] = $this->prepareCodeFlowCallback();
+
+        $tokenSet = $service->callback($openIdClient, ['code' => 'the-code', 'state' => 'whatever'], 'https://app/callback', $session);
+
+        self::assertSame('the-access-token', $tokenSet->getAccessToken());
     }
 }
