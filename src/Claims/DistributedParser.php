@@ -62,6 +62,13 @@ final class DistributedParser extends AbstractClaims implements DistributedParse
                 continue;
             }
 
+            // The endpoint is OP-controlled and fetched server-side: it is an
+            // SSRF surface, so only https endpoints are allowed (same policy
+            // WebFingerProvider enforces on the discovered issuer).
+            if (! str_starts_with($source['endpoint'], 'https://')) {
+                throw new RuntimeException(\sprintf('Invalid claim source endpoint for "%s"', $sourceName));
+            }
+
             $request = $this->requestFactory->createRequest('GET', $source['endpoint'])
                 ->withHeader('accept', 'application/jwt');
 
