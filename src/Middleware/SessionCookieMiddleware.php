@@ -80,6 +80,12 @@ final readonly class SessionCookieMiddleware implements MiddlewareInterface
             ->withPath('/')
             ->withSameSite(SameSite::strict());
 
+        // RFC 6265bis §4.1.2.5: mark the cookie Secure only when the request
+        // comes in over https, so plain-http deployments keep working.
+        if ('https' === $request->getUri()->getScheme()) {
+            $sessionCookie = $sessionCookie->withSecure();
+        }
+
         return FigResponseCookies::set($response, $sessionCookie);
     }
 }
