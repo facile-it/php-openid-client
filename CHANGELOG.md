@@ -16,6 +16,7 @@ Release notes are also published on [GitHub Releases](https://github.com/facile-
 - `DistributedParser` now rejects `_claim_sources` endpoints that are not https before fetching them (OIDC Core §5.6.2): the endpoint is OP-controlled and fetched server-side, so it was an SSRF surface receiving the source access token.
 - `DiscoveryProvider::isAllowedUri()` now requires an anchored https scheme (OIDC Discovery 1.0, RFC 8414 §5): the previous unanchored `https?://` match accepted plaintext issuers and strings like `javascript:https://x`. Http issuers are still routed by `RemoteProvider` to `WebFingerProvider`.
 - The default `AlgorithmManagerBuilder` no longer registers the `none` algorithm (RFC 8725 §3.2): JWTs are no longer generated unsecured unless the caller asks for it explicitly. Explicit unsecured paths (request object with `alg: none`, claim sources with `allowUnsecuredClaimSources`) are unaffected.
+- `RequestObjectFactory` now throws `InvalidArgumentException` when `request_object_signing_alg` is not set, instead of silently signing the request object with `none` (RFC 8725 §3.2). Explicit `alg: none` remains allowed.
 
 ## [1.2.0] - 2026-12-21
 Three small changes to avoid possible `alg:none` vulnerabilities:

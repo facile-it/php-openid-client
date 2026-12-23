@@ -9,6 +9,7 @@ use Facile\OpenIDClient\Client\ClientInterface;
 use Facile\OpenIDClient\Client\Metadata\ClientMetadataInterface;
 use Facile\OpenIDClient\Issuer\IssuerInterface;
 use Facile\OpenIDClient\Issuer\Metadata\IssuerMetadataInterface;
+use Facile\OpenIDClient\Exception\InvalidArgumentException;
 use Facile\OpenIDClient\RequestObject\RequestObjectFactory;
 use Facile\OpenIDClientTest\TestCase;
 use Jose\Component\Core\AlgorithmManager;
@@ -253,5 +254,28 @@ class RequestObjectFactoryTest extends TestCase
         $token = $this->getSUT()->create($this->client->reveal(), ['foo' => 'bar']);
 
         self::assertSame('token', $token);
+    }
+
+    /**
+     * Regression test for the implicit "none" default in
+     * RequestObjectFactory::createSignedToken().
+     *
+     * RFC 8725 §3.2 (Use Appropriate Algorithms): "JWT libraries SHOULD NOT
+     * generate JWTs using 'none' unless explicitly requested to do so by the
+     * caller." When `request_object_signing_alg` is not set, the factory
+     * currently builds an unsigned request object silently; it must require
+     * an explicit alg instead. Explicit 'none' stays allowed (see
+     * testCreateWithNoSignAndNoEnc), and the AlgorithmManagerBuilder default
+     * manager must not carry `None` either (see AlgorithmManagerBuilderTest).
+     */
+    public function testCreateWithoutRequestObjectSigningAlgThrows(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        $this->clientMetadata->get('request_object_signing_alg')->willReturn(null);
+        $this->clientMetadata->get('request_object_encryption_alg')->willReturn(null);
+        $this->clientMetadata->get('request_object_encryption_enc')->willReturn(null);
+
+        $this->getSUT()->create($this->client->reveal(), ['foo' => 'bar']);
     }
 }
