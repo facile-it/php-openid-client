@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Release notes are also published on [GitHub Releases](https://github.com/facile-it/php-openid-client/releases).
 
+## [Unreleased]
+
+### Security
+
+- `DistributedParser` now rejects `_claim_sources` endpoints that are not https before fetching them ([OIDC Core §5.6.2](https://openid.net/specs/openid-connect-core-1_0.html#rfc.section.5.6.2)): the endpoint is OP-controlled and fetched server-side, so it was an SSRF surface receiving the source access token.
+
 ## [1.2.0] - 2026-12-21
 Three small changes to avoid possible `alg:none` vulnerabilities:
 - SECURITY - bump facile-it/php-jose-verifier to `^1.0.2` (to include fix for [GHSA-mjwm-wjvw-c654](https://github.com/facile-it/php-jose-verifier/security/advisories/GHSA-mjwm-wjvw-c654))
