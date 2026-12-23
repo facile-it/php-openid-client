@@ -14,6 +14,7 @@ Release notes are also published on [GitHub Releases](https://github.com/facile-
 - `AuthorizationService::callback()` now compares the `state` returned by the OP with the one stored in the auth session (RFC 6749 §10.12, OIDC Core §3.1.2.1) using `hash_equals`, throwing `InvalidArgumentException` on mismatch; the check is skipped when the session carries no state, so applications that manage state themselves are unaffected.
 - `SessionCookieMiddleware` now sets the `Secure` attribute on the session cookie when the request arrives over https (RFC 6265bis §4.1.2.5); on plain-http requests the flag is omitted so those deployments keep working.
 - `DistributedParser` now rejects `_claim_sources` endpoints that are not https before fetching them (OIDC Core §5.6.2): the endpoint is OP-controlled and fetched server-side, so it was an SSRF surface receiving the source access token.
+- `DiscoveryProvider::isAllowedUri()` now requires an anchored https scheme (OIDC Discovery 1.0, RFC 8414 §5): the previous unanchored `https?://` match accepted plaintext issuers and strings like `javascript:https://x`. Http issuers are still routed by `RemoteProvider` to `WebFingerProvider`.
 
 ## [1.2.0] - 2026-12-21
 Three small changes to avoid possible `alg:none` vulnerabilities:

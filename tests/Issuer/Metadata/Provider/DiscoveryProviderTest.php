@@ -15,6 +15,8 @@ use Psr\Http\Message\StreamInterface;
 use Psr\Http\Message\UriFactoryInterface;
 use Psr\Http\Message\UriInterface;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 class DiscoveryProviderTest extends TestCase
 {
     /** @var ClientInterface|ObjectProphecy */
@@ -156,5 +158,39 @@ class DiscoveryProviderTest extends TestCase
         $this->prepareForDiscovery('https://example.com/.well-known/openid-configuration');
 
         self::assertSame(['issuer' => 'https://openid-uri'], $provider->discovery($uri));
+    }
+
+    /**
+     * Regression test for the unanchored scheme check in
+     * DiscoveryProvider::isAllowedUri().
+     *
+     * OpenID Connect Discovery 1.0 defines the issuer identifier as a URI
+     * whose scheme component MUST be https, and the OP Metadata `issuer`
+     * value as an https URL. The current check `preg_match('/https?:\/\//')`
+     * is not anchored (it matches anywhere in the string) and accepts http,
+     * so metadata can be fetched over plaintext (MITM can inject endpoint
+     * values) and strings like "javascript:https://x" pass the filter.
+     *
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function allowedUriProvider(): iterable
+    {
+        yield 'https issuer' => ['https://example.com', true];
+        yield 'https issuer with path' => ['https://example.com/realms/office', true];
+        yield 'http issuer' => ['http://example.com', false];
+        yield 'scheme hidden in string' => ['javascript:https://example.com', false];
+        yield 'no scheme' => ['example.com', false];
+    }
+
+    #[DataProvider('allowedUriProvider')]
+    public function testIsAllowedUriRequiresAnchoredHttps(string $uri, bool $expected): void
+    {
+        $provider = new DiscoveryProvider(
+            $this->client->reveal(),
+            $this->requestFactory->reveal(),
+            $this->uriFactory->reveal(),
+        );
+
+        self::assertSame($expected, $provider->isAllowedUri($uri));
     }
 }
