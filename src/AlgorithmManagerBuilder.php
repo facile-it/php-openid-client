@@ -53,7 +53,6 @@ final readonly class AlgorithmManagerBuilder
     private function getAlgorithms(): array
     {
         return [
-            Algorithm\None::class,
             Algorithm\HS256::class,
             Algorithm\HS384::class,
             Algorithm\HS512::class,
