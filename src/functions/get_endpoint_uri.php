@@ -20,9 +20,10 @@ function get_endpoint_uri(OpenIDClient $client, string $endpointMetadata): strin
     $endpoint = null;
 
     if (null !== $authMethod && str_contains($authMethod, 'tls_client_auth')) {
+        // RFC 8705 §5: the alias must be the one of the same-name endpoint.
         $endpoint = $client->getIssuer()
             ->getMetadata()
-            ->getMtlsEndpointAliases()['token_endpoint'] ?? null;
+            ->getMtlsEndpointAliases()[$endpointMetadata] ?? null;
     }
 
     $endpoint ??= $client->getIssuer()->getMetadata()->get($endpointMetadata);
