@@ -13,6 +13,10 @@ Release notes are also published on [GitHub Releases](https://github.com/facile-
 
 - `AuthorizationService::callback()` now compares the `state` returned by the OP with the one stored in the auth session ([RFC 6749 §10.12](https://www.rfc-editor.org/rfc/rfc6749.html#section-10.12), [OIDC Core §3.1.2.1](https://openid.net/specs/openid-connect-core-1_0.html#rfc.section.3.1.2.1)) using `hash_equals`, throwing `InvalidArgumentException` on mismatch; the check is skipped when the session carries no state, so applications that manage state themselves are unaffected.
 
+### Fixed
+
+- `get_endpoint_uri()` now looks up the mTLS endpoint alias by the requested endpoint name (RFC 8705 §5): previously introspection and revocation requests with a `tls_client_auth` auth method were sent to the token endpoint alias, or silently to the plain endpoint when that alias was missing.
+
 ## [1.2.0] - 2026-12-21
 Three small changes to avoid possible `alg:none` vulnerabilities:
 - SECURITY - bump facile-it/php-jose-verifier to `^1.0.2` (to include fix for [GHSA-mjwm-wjvw-c654](https://github.com/facile-it/php-jose-verifier/security/advisories/GHSA-mjwm-wjvw-c654))
