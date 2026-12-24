@@ -7,6 +7,7 @@ namespace Facile\OpenIDClient;
 use Jose\Component\Core\AlgorithmManager;
 use Jose\Component\Encryption\Algorithm\ContentEncryption;
 use Jose\Component\Encryption\Algorithm\KeyEncryption;
+use Jose\Rsa15\KeyEncryption\RSA15 as Rsa15KeyEncryption;
 use Jose\Component\Signature\Algorithm;
 use Throwable;
 
@@ -65,7 +66,8 @@ final readonly class AlgorithmManagerBuilder
             Algorithm\ES256::class,
             Algorithm\ES384::class,
             Algorithm\ES512::class,
-            Algorithm\EdDSA::class,
+            Algorithm\Ed25519::class,
+            Algorithm\Ed448::class,
             KeyEncryption\A128GCMKW::class,
             KeyEncryption\A192GCMKW::class,
             KeyEncryption\A256GCMKW::class,
@@ -80,7 +82,7 @@ final readonly class AlgorithmManagerBuilder
             KeyEncryption\PBES2HS256A128KW::class,
             KeyEncryption\PBES2HS384A192KW::class,
             KeyEncryption\PBES2HS512A256KW::class,
-            KeyEncryption\RSA15::class,
+            Rsa15KeyEncryption::class,
             KeyEncryption\RSAOAEP::class,
             KeyEncryption\RSAOAEP256::class,
             ContentEncryption\A128GCM::class,

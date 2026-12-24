@@ -78,7 +78,7 @@ final class PrivateKeyJwt extends AbstractJwtAuth
             throw new RuntimeException('Invalid JWK `alg` value');
         }
 
-        $jws = $this->jwsBuilder->create()
+        $jws = $this->jwsBuilder
             ->withPayload($payload)
             ->addSignature($jwk, ['alg' => $jwkAlg, 'jti' => $jti])
             ->build();

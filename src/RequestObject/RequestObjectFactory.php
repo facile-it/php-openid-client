@@ -129,7 +129,7 @@ final readonly class RequestObjectFactory
             'kid' => ! $ktyIsOct && $jwk->has('kid') ? $jwk->get('kid') : null,
         ]);
 
-        $jws = $this->jwsBuilder->create()
+        $jws = $this->jwsBuilder
             ->withPayload($payload)
             ->addSignature($jwk, $header)
             ->build();
@@ -174,7 +174,7 @@ final readonly class RequestObjectFactory
             'kid' => ! $ktyIsOct && $jwk->has('kid') ? $jwk->get('kid') : null,
         ]);
 
-        $jwe = $this->jweBuilder->create()
+        $jwe = $this->jweBuilder
             ->withPayload($payload)
             ->withSharedProtectedHeader($header)
             ->addRecipient($jwk)

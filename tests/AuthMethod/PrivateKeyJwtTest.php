@@ -99,13 +99,11 @@ class PrivateKeyJwtTest extends TestCase
         $client->getIssuer()->willReturn($issuer->reveal());
         $issuer->getMetadata()->willReturn($issuerMetadata);
 
-        $jwsBuilder2 = $this->prophesize(JWSBuilder::class);
         $jwsBuilder3 = $this->prophesize(JWSBuilder::class);
         $jwsBuilder4 = $this->prophesize(JWSBuilder::class);
         $jws = $this->prophesize(JWS::class);
 
-        $jwsBuilder->create()->shouldBeCalled()->willReturn($jwsBuilder2->reveal());
-        $jwsBuilder2->withPayload(Argument::that(function (string $payload): true {
+        $jwsBuilder->withPayload(Argument::that(function (string $payload): true {
             $decoded = json_decode($payload, true);
 
             self::assertIsArray($decoded);
