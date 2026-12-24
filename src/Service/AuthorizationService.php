@@ -135,7 +135,7 @@ final readonly class AuthorizationService
         ?int $maxAge = null,
     ): TokenSetInterface {
         $allowedParams = ['code', 'state', 'token_type', 'access_token', 'id_token', 'refresh_token', 'expires_in', 'code_verifier'];
-        /** @psalm-var AuthorizationResponseType $safeParams */
+        /** @psalm-var TokenSetAttributesType $safeParams */
         $safeParams = array_intersect_key(
             $params,
             array_fill_keys($allowedParams, true),
