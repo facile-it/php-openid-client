@@ -34,7 +34,10 @@ final readonly class DiscoveryProvider implements DiscoveryProviderInterface
     #[Override]
     public function isAllowedUri(string $uri): bool
     {
-        return (int) preg_match('/https?:\/\//', $uri) > 0;
+        // OIDC Discovery 1.0: the issuer identifier scheme MUST be https.
+        // The check is anchored so a scheme hidden inside the string cannot
+        // slip through.
+        return (bool) preg_match('#^https://#', $uri);
     }
 
     /**
