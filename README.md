@@ -38,6 +38,26 @@ Most of the library code is based on the awesome [`node-openid-client`](https://
 - [OAuth 2.0 Mutual TLS Client Authentication and Certificate Bound Access Tokens (MTLS) - draft 15](https://tools.ietf.org/html/draft-ietf-oauth-mtls-15)
 
 
+## HTTP client
+
+The library talks HTTP through PSR-18 clients, with three injection points and a
+defined precedence:
+
+1. the client injected into a service builder (`AuthorizationServiceBuilder`,
+   `UserInfoServiceBuilder`, `RevocationServiceBuilder`); when none is set it is
+   discovered via `Http\Discovery\Psr18ClientDiscovery`;
+2. the client set on the OIDC client itself (`ClientBuilder::setHttpClient()`),
+   which takes precedence over the injected one for the token, userinfo and
+   revocation calls;
+3. the clients of the ID token verifier (JWKS provider) and of the issuer
+   metadata provider (`MetadataProviderBuilder::setHttpClient()`), injected on
+   their own builders.
+
+If you configure TLS options (e.g. a self-signed certificate), set the same
+client on all three points: otherwise the token request and the ID token
+verification will run on different clients.
+
+
 ## Installation
 
 Requirements:

@@ -32,6 +32,12 @@ abstract class AbstractServiceBuilder
         return $this;
     }
 
+    /**
+     * Client injected into the service, discovered via Psr18ClientDiscovery
+     * when none is set. The client set on the OIDC client
+     * (ClientBuilder::setHttpClient()) takes precedence over this one in the
+     * service calls.
+     */
     protected function getHttpClient(): ClientInterface
     {
         return $this->httpClient ??= Psr18ClientDiscovery::find();
