@@ -21,6 +21,7 @@ use Psr\Http\Message\ServerRequestInterface;
 
 use function array_filter;
 use function array_merge;
+use function Facile\OpenIDClient\base64url_decode;
 use function Facile\OpenIDClient\get_endpoint_uri;
 use function Facile\OpenIDClient\parse_callback_params;
 use function Facile\OpenIDClient\parse_metadata_response;
@@ -163,6 +164,7 @@ final readonly class AuthorizationService
                 ->withMaxAge($maxAge)
                 ->withNonce($authSession?->getNonce())
                 ->verify($idToken);
+            $this->assertAtHashPresent($idToken, $claims, $tokenSet->getAccessToken());
             $tokenSet = $tokenSet->withClaims($claims);
         }
 
@@ -214,9 +216,11 @@ final readonly class AuthorizationService
             /** @psalm-var TokenSetClaimsType $claims */
             $claims = $this->idTokenVerifierBuilder->build($client)
                 ->withState($authSession?->getState())
+                ->withAccessToken($tokenSet->getAccessToken())
                 ->withMaxAge($maxAge)
                 ->withNonce($authSession?->getNonce())
                 ->verify($idToken);
+            $this->assertAtHashPresent($idToken, $claims, $tokenSet->getAccessToken());
             $tokenSet = $tokenSet->withClaims($claims);
         }
 
@@ -246,6 +250,7 @@ final readonly class AuthorizationService
             $claims = $this->idTokenVerifierBuilder->build($client)
                 ->withAccessToken($tokenSet->getAccessToken())
                 ->verify($idToken);
+            $this->assertAtHashPresent($idToken, $claims, $tokenSet->getAccessToken());
             $tokenSet = $tokenSet->withClaims($claims);
         }
 
@@ -293,6 +298,28 @@ final readonly class AuthorizationService
     private function isAuthorizationResponseObject(array $params): bool
     {
         return \array_key_exists('response', $params);
+    }
+
+    /**
+     * @param TokenSetClaimsType $claims
+     */
+    private function assertAtHashPresent(string $idToken, array $claims, ?string $accessToken): void
+    {
+        if (null === $accessToken) {
+            return;
+        }
+
+        $header = explode('.', $idToken)[0] ?? '';
+        /** @var array<string, mixed>|null $decoded */
+        $decoded = json_decode(base64url_decode($header), true);
+        if (\is_array($decoded) && 'none' === ($decoded['alg'] ?? null)) {
+            return;
+        }
+
+        /** @psalm-suppress RedundantConditionGivenDocblockType */
+        if (! \array_key_exists('at_hash', $claims)) {
+            throw OAuth2Exception::fromParameters(['error' => 'invalid_token', 'error_description' => 'The id_token is missing the at_hash claim']);
+        }
     }
 
     /**
