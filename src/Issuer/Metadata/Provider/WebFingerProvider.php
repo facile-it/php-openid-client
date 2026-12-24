@@ -104,7 +104,7 @@ final readonly class WebFingerProvider implements RemoteProviderInterface, WebFi
 
         $metadata = $this->discoveryProvider->discovery($href);
 
-        if (($metadata['issuer'] ?? null) !== $href) {
+        if ($metadata['issuer'] !== $href) {
             throw new RuntimeException('Discovered issuer mismatch');
         }
 
