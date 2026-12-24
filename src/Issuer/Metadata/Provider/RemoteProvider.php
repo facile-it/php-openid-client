@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Facile\OpenIDClient\Issuer\Metadata\Provider;
 
-use Facile\OpenIDClient\Exception\ExceptionInterface;
 use Facile\OpenIDClient\Exception\RuntimeException;
 use Override;
+use Throwable;
 
 use function array_filter;
 
@@ -35,7 +35,7 @@ final readonly class RemoteProvider implements RemoteProviderInterface
         foreach ($providers as $provider) {
             try {
                 return $provider->fetch($uri);
-            } catch (ExceptionInterface $e) {
+            } catch (Throwable $e) {
                 $lastException = $e;
             }
         }
