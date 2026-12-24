@@ -11,6 +11,7 @@ Release notes are also published on [GitHub Releases](https://github.com/facile-
 
 ### Security
 
+- `RequestObjectFactory` now throws `InvalidArgumentException` when `request_object_signing_alg` is not set, instead of silently signing the request object with `none` ([RFC 8725 §3.2](https://www.rfc-editor.org/rfc/rfc8725.html#section-3.2)). Explicit `alg: none` remains allowed.
 - `AuthorizationService::callback()` now compares the `state` returned by the OP with the one stored in the auth session ([RFC 6749 §10.12](https://www.rfc-editor.org/rfc/rfc6749.html#section-10.12), [OIDC Core §3.1.2.1](https://openid.net/specs/openid-connect-core-1_0.html#rfc.section.3.1.2.1)) using `hash_equals`, throwing `InvalidArgumentException` on mismatch; the check is skipped when the session carries no state, so applications that manage state themselves are unaffected.
 
 ### Fixed

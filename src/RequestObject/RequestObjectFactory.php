@@ -6,6 +6,7 @@ namespace Facile\OpenIDClient\RequestObject;
 
 use Facile\OpenIDClient\AlgorithmManagerBuilder;
 use Facile\OpenIDClient\Client\ClientInterface;
+use Facile\OpenIDClient\Exception\InvalidArgumentException;
 use Facile\OpenIDClient\Exception\RuntimeException;
 use Jose\Component\Core\AlgorithmManager;
 use Jose\Component\Core\JWK;
@@ -92,8 +93,14 @@ final readonly class RequestObjectFactory
     {
         $metadata = $client->getMetadata();
 
-        /** @var string $alg */
-        $alg = $metadata->get('request_object_signing_alg') ?? 'none';
+        /** @var null|string $alg */
+        $alg = $metadata->get('request_object_signing_alg');
+
+        // RFC 8725 §3.2: do not generate "none" JWTs unless explicitly
+        // requested by the caller.
+        if (null === $alg) {
+            throw new InvalidArgumentException('request_object_signing_alg must be set to sign the request object');
+        }
 
         if ('none' === $alg) {
             return implode('.', [
