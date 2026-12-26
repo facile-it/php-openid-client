@@ -78,9 +78,18 @@ final class PrivateKeyJwt extends AbstractJwtAuth
             throw new RuntimeException('Invalid JWK `alg` value');
         }
 
+        $protectedHeader = ['alg' => $jwkAlg, 'jti' => $jti];
+        if ($jwk->has('kid')) {
+            /** @psalm-suppress MixedAssignment */
+            $kid = $jwk->get('kid');
+            if (\is_string($kid)) {
+                $protectedHeader['kid'] = $kid;
+            }
+        }
+
         $jws = $this->jwsBuilder
             ->withPayload($payload)
-            ->addSignature($jwk, ['alg' => $jwkAlg, 'jti' => $jti])
+            ->addSignature($jwk, $protectedHeader)
             ->build();
 
         return $this->jwsSerializer->serialize($jws, 0);

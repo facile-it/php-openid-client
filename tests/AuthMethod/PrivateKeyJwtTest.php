@@ -137,6 +137,7 @@ class PrivateKeyJwtTest extends TestCase
                 Argument::type('array'),
                 Argument::withEntry('alg', 'ALG'),
                 Argument::withKey('jti'),
+                Argument::withEntry('kid', 'foo'),
             ),
         )
             ->shouldBeCalled()
