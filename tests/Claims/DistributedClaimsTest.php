@@ -281,4 +281,66 @@ class DistributedClaimsTest extends TestCase
 
         self::assertSame($claims, $unpacked);
     }
+
+    /**
+     * Regression test for the SSRF surface in DistributedParser::fetch().
+     *
+     * OpenID Connect Core 1.0 §5.6.2 (Aggregated and Distributed Claims):
+     * the `_claim_sources` endpoint is controlled by the OP and is fetched
+     * server-side by the client, so it is an SSRF surface; the endpoint must
+     * use https, the same policy WebFingerProvider enforces on the
+     * discovered issuer. Currently any scheme is fetched, including http
+     * and internal addresses, and the source access token is sent there.
+     * The test fails today because the http endpoint is actually requested
+     * (sendRequest is called); after the fix the parser must reject the
+     * endpoint before any request is made.
+     */
+    public function testFetchRejectsNonHttpsClaimSourceEndpoint(): void
+    {
+        $this->expectException(RuntimeException::class);
+
+        $JWSVerifier = $this->prophesize(JWSVerifier::class);
+        $issuerBuilder = $this->prophesize(IssuerBuilderInterface::class);
+        $httpClient = $this->prophesize(HttpClient::class);
+        $requestFactory = $this->prophesize(RequestFactoryInterface::class);
+        $client = $this->prophesize(ClientInterface::class);
+        $issuer = $this->prophesize(IssuerInterface::class);
+        $request = $this->prophesize(RequestInterface::class);
+        $response = $this->prophesize(ResponseInterface::class);
+        $stream = $this->prophesize(StreamInterface::class);
+
+        $requestFactory->createRequest('GET', 'http://endpoint.url/claims')
+            ->willReturn($request->reveal());
+        $request->withHeader('accept', 'application/jwt')
+            ->willReturn($request->reveal());
+        $response->getStatusCode()->willReturn(201);
+        $response->getBody()->willReturn($stream->reveal());
+        $stream->__toString()->willReturn(implode('.', [
+            base64url_encode((string) json_encode(['alg' => 'none'])),
+            base64url_encode((string) json_encode(['age' => 30])),
+            '',
+        ]));
+        $httpClient->sendRequest($request->reveal())->willReturn($response->reveal());
+        $httpClient->sendRequest($request->reveal())->shouldNotBeCalled();
+        $client->getIssuer()->willReturn($issuer->reveal());
+
+        $service = new DistributedParser(
+            $issuerBuilder->reveal(),
+            $httpClient->reveal(),
+            $requestFactory->reveal(),
+            new AlgorithmManager([]),
+            $JWSVerifier->reveal(),
+        );
+
+        $service->fetch($client->reveal(), [
+            '_claim_names' => [
+                'age' => 'src1',
+            ],
+            '_claim_sources' => [
+                'src1' => [
+                    'endpoint' => 'http://endpoint.url/claims',
+                ],
+            ],
+        ]);
+    }
 }

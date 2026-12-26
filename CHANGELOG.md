@@ -11,6 +11,7 @@ Release notes are also published on [GitHub Releases](https://github.com/facile-
 
 ### Security
 
+- `DistributedParser` now rejects `_claim_sources` endpoints that are not https before fetching them ([OIDC Core §5.6.2](https://openid.net/specs/openid-connect-core-1_0.html#rfc.section.5.6.2)): the endpoint is OP-controlled and fetched server-side, so it was an SSRF surface receiving the source access token.
 - `SessionCookieMiddleware` now sets the `Secure` attribute on the session cookie when the request arrives over https ([RFC 6265bis §4.1.2.5](https://datatracker.ietf.org/doc/html/draft-ietf-httpbis-rfc6265bis#section-4.1.2.5)); on plain-http requests the flag is omitted so those deployments keep working.
 - `DiscoveryProvider::isAllowedUri()` now requires an anchored https scheme ([OIDC Discovery 1.0 §2](https://openid.net/specs/openid-connect-discovery-1_0.html#rfc.section.2), [RFC 8414 §5](https://www.rfc-editor.org/rfc/rfc8414.html#section-5)): the previous unanchored `https?://` match accepted plaintext issuers and strings like `javascript:https://x`. Http issuers are still routed by `RemoteProvider` to `WebFingerProvider`.
 - The default `AlgorithmManagerBuilder` no longer registers the `none` algorithm ([RFC 8725 §3.2](https://www.rfc-editor.org/rfc/rfc8725.html#section-3.2)): JWTs are no longer generated unsecured unless the caller asks for it explicitly. Explicit unsecured paths (request object with `alg: none`, claim sources with `allowUnsecuredClaimSources`) are unaffected.
