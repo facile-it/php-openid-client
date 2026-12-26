@@ -6,11 +6,13 @@ namespace Facile\OpenIDClient\ConformanceTest\Command;
 
 use DateTimeImmutable;
 use Facile\OpenIDClient\ConformanceTest\Helper\RPLogsHelper;
+use Facile\OpenIDClient\ConformanceTest\Provider\PlanProvider;
 use Facile\OpenIDClient\ConformanceTest\Provider\RpProfileTestsProvider;
 use Facile\OpenIDClient\ConformanceTest\RpTest\RpTestInterface;
 use Facile\OpenIDClient\ConformanceTest\Runner\RpTestResult;
 use Facile\OpenIDClient\ConformanceTest\Runner\RpTestRunner;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
+use Facile\OpenIDClient\ConformanceTest\Runner\SkippedTestException;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -19,6 +21,7 @@ use Throwable;
 
 use function array_filter;
 use function fnmatch;
+use function getenv;
 use function str_repeat;
 
 class RpTest extends Command
@@ -27,14 +30,17 @@ class RpTest extends Command
         private readonly RpTestRunner $testRunner,
         private readonly RpProfileTestsProvider $testsProvider,
         private readonly RPLogsHelper $logsHelper,
+        private readonly ?PlanProvider $planProvider = null,
     ) {
         parent::__construct('test');
     }
 
     protected function configure(): void
     {
+        $profiles = $this->planProvider?->getAvailableProfileSlugs() ?? $this->testsProvider->getAvailableProfiles();
+
         $this->setName('test')
-            ->addOption('profile', 'p', InputOption::VALUE_OPTIONAL | InputOption::VALUE_IS_ARRAY, 'Profile', $this->testsProvider->getAvailableProfiles())
+            ->addOption('profile', 'p', InputOption::VALUE_OPTIONAL | InputOption::VALUE_IS_ARRAY, 'Profile', $profiles)
             ->addOption('test-id', 't', InputOption::VALUE_OPTIONAL | InputOption::VALUE_IS_ARRAY, 'Filter test to execute')
             ->addOption('show-implementation', 'i', InputOption::VALUE_NONE, 'Whether to show implementation')
             ->addOption('show-environment', 'e', InputOption::VALUE_NONE, 'Whether to show environment')
@@ -54,19 +60,35 @@ class RpTest extends Command
         $keepLogs = (bool) $input->getOption('keep-logs');
         $ignoreErrors = (bool) $input->getOption('ignore-errors');
 
-        $retries = 5;
+        $retries = 2;
 
         $counters = [
             'executed' => [],
             'success' => [],
+            'skipped' => [],
             'errors' => [],
         ];
 
         foreach ($profiles as $profile) {
-            $tests = $this->testsProvider->getTests($profile);
-            $responseType = $this->testsProvider->getResponseTypeForProfile($profile);
+            $planDef = $this->planProvider?->getPlanBySlug($profile);
 
-            $testInfo = new TestInfo($profile, $responseType);
+            if ($planDef instanceof \Facile\OpenIDClient\ConformanceTest\Plan\PlanDefinitionInterface) {
+                $tests = $this->planProvider->getTestsForPlan($planDef);
+                $responseType = $planDef->getResponseType();
+                $defaultAlias = $planDef->getDefaultAlias();
+            } else {
+                $tests = $this->testsProvider->getTests($profile);
+                $responseType = $this->testsProvider->getResponseTypeForProfile($profile);
+                $defaultAlias = 'php-openid-client-basic';
+            }
+
+            $testInfo = new TestInfo(
+                $profile,
+                $responseType,
+                getenv('CONFORMANCE_RP_ID') ?: 'facile_php-openid-client',
+                getenv('CONFORMANCE_ROOT') ?: 'https://www.certification.openid.net',
+                getenv('CONFORMANCE_PLAN_ALIAS') ?: $defaultAlias,
+            );
 
             if (! $keepLogs) {
                 $this->logsHelper->clearLogs($testInfo->getRoot(), $testInfo->getRpId());
@@ -97,7 +119,10 @@ class RpTest extends Command
 
                 do {
                     $result = $this->testRunner->run($test, $testInfo);
-                } while ($result->getException() instanceof Throwable && ++$count < $retries);
+                    $exception = $result->getException();
+                } while ($exception instanceof Throwable
+                    && ! $exception instanceof SkippedTestException
+                    && ++$count < $retries);
 
                 $output->writeln("<comment>Test:</comment> <info>{$testName}</info>", OutputInterface::VERBOSITY_NORMAL);
 
@@ -120,10 +145,13 @@ class RpTest extends Command
                     $this->printRemoteLog($result, $output);
                 }
 
-                if (($exception = $result->getException()) instanceof Throwable) {
+                if (($exception = $result->getException()) instanceof SkippedTestException) {
+                    $counters['skipped'][] = $testName;
+                    $output->writeln('<comment>Result:</comment> <comment>Test skipped!</comment>', OutputInterface::VERBOSITY_NORMAL);
+                } elseif ($exception instanceof Throwable) {
                     $counters['errors'][] = $testName;
                     $output->writeln('<comment>Result:</comment> <error>Test failed!</error>', OutputInterface::VERBOSITY_NORMAL);
-                    $output->writeln((string) $exception, OutputInterface::VERBOSITY_DEBUG);
+                    $output->writeln((string) $exception, OutputInterface::VERBOSITY_NORMAL);
                 } else {
                     $counters['success'][] = $testName;
                     $output->writeln('<comment>Result:</comment> <info>Test OK</info>', OutputInterface::VERBOSITY_NORMAL);
@@ -131,7 +159,7 @@ class RpTest extends Command
 
                 $this->printSeparator($output, OutputInterface::VERBOSITY_NORMAL);
 
-                if (! $ignoreErrors && $result->getException() instanceof \Throwable) {
+                if (! $ignoreErrors && $result->getException() instanceof \Throwable && ! $result->getException() instanceof SkippedTestException) {
                     return 1;
                 }
             }
@@ -140,6 +168,7 @@ class RpTest extends Command
         $output->writeln('<info>--- SUMMARY ---</info>', OutputInterface::VERBOSITY_NORMAL);
         $output->writeln(\sprintf('<comment>Executed:</comment> <info>%d</info>', \count($counters['executed'])), OutputInterface::VERBOSITY_NORMAL);
         $output->writeln(\sprintf('<comment>Success:</comment> <info>%d</info>', \count($counters['success'])), OutputInterface::VERBOSITY_NORMAL);
+        $output->writeln(\sprintf('<comment>Skipped:</comment> <info>%d</info>', \count($counters['skipped'])), OutputInterface::VERBOSITY_NORMAL);
         $output->writeln(\sprintf('<comment>Errors:</comment> <info>%d</info>', \count($counters['errors'])), OutputInterface::VERBOSITY_NORMAL);
 
         if (\count($counters['errors'])) {

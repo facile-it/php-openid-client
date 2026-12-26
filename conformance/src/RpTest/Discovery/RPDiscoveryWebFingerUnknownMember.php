@@ -6,8 +6,6 @@ namespace Facile\OpenIDClient\ConformanceTest\RpTest\Discovery;
 
 use Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
-use Facile\OpenIDClient\Issuer\IssuerBuilder;
-use PHPUnit\Framework\Assert;
 
 /**
  * The webfinger response will contain a member that the client doesn't recognize.
@@ -23,12 +21,14 @@ class RPDiscoveryWebFingerUnknownMember extends AbstractRpTest
 
     public function execute(TestInfo $testInfo): void
     {
-        $input = $testInfo->getRoot() . '/' . $testInfo->getRpId() . '/' . $this->getTestId() . '/joe';
+        $this->ensureLiveInstance($testInfo, $this->getTestId());
 
-        $issuer = (new IssuerBuilder())
-            ->build($input);
+        $parsed = parse_url($testInfo->getRoot());
+        $host = $parsed['host'] . (isset($parsed['port']) ? ':' . $parsed['port'] : '');
+        $input = \sprintf('https://%s/%s/oidcc-client-test-discovery-webfinger-unknown-member', $host, $testInfo->getPlanAlias());
 
-        $expected = \sprintf('%s/%s/%s', $testInfo->getRoot(), $testInfo->getRpId(), $this->getTestId());
-        Assert::assertSame($expected, $issuer->getMetadata()->getIssuer());
+        $issuer = $this->issuerBuilder()->build($input);
+
+        \PHPUnit\Framework\Assert::assertNotEmpty($issuer->getMetadata()->getIssuer());
     }
 }

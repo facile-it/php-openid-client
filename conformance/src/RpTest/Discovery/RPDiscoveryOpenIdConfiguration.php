@@ -6,7 +6,6 @@ namespace Facile\OpenIDClient\ConformanceTest\RpTest\Discovery;
 
 use Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
-use Facile\OpenIDClient\Issuer\IssuerBuilder;
 use PHPUnit\Framework\Assert;
 
 /**
@@ -23,11 +22,15 @@ class RPDiscoveryOpenIdConfiguration extends AbstractRpTest
 
     public function execute(TestInfo $testInfo): void
     {
-        $configUri = \sprintf('%s/%s/%s/.well-known/openid-configuration', $testInfo->getRoot(), $testInfo->getRpId(), $this->getTestId());
-        $issuer = (new IssuerBuilder())
-            ->build($configUri);
+        $this->ensureLiveInstance($testInfo, $this->getTestId());
 
-        $expected = \sprintf('%s/%s/%s', $testInfo->getRoot(), $testInfo->getRpId(), $this->getTestId());
-        Assert::assertSame($expected, $issuer->getMetadata()->getIssuer());
+        $configUri = $this->discoveryUrl($testInfo);
+        $issuer = $this->issuerBuilder()->build($configUri);
+
+        // The local suite publishes the plan alias as the issuer of every
+        // instance document, so compare against the alias base, not the
+        // per-instance path the test fetched.
+        $expected = substr($testInfo->getDiscoveryUrl(), 0, -\strlen('/.well-known/openid-configuration'));
+        Assert::assertSame(rtrim($expected, '/'), rtrim($issuer->getMetadata()->getIssuer(), '/'));
     }
 }

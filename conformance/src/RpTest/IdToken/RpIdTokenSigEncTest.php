@@ -6,7 +6,6 @@ namespace Facile\OpenIDClient\ConformanceTest\RpTest\IdToken;
 
 use Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
-use Facile\OpenIDClient\Service\AuthorizationService;
 use Facile\OpenIDClient\Session\AuthSession;
 use Jose\Component\Core\JWK;
 use Jose\Component\Core\JWKSet;
@@ -50,7 +49,7 @@ class RpIdTokenSigEncTest extends AbstractRpTest
         Assert::assertSame('A128CBC-HS256', $client->getMetadata()->get('id_token_encrypted_response_enc'));
 
         // Get authorization redirect uri
-        $authorizationService = new AuthorizationService();
+        $authorizationService = $this->authorizationService();
         $authSession = AuthSession::fromArray([
             'nonce' => base64url_encode(random_bytes(32)),
         ]);

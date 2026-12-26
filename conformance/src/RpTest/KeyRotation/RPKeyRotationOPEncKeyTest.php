@@ -7,7 +7,6 @@ namespace Facile\OpenIDClient\ConformanceTest\RpTest\KeyRotation;
 use Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
 use Facile\OpenIDClient\RequestObject\RequestObjectFactory;
-use Facile\OpenIDClient\Service\AuthorizationService;
 use Facile\OpenIDClient\Session\AuthSession;
 use Jose\Component\Core\JWK;
 use Jose\Component\Core\JWKSet;
@@ -55,7 +54,7 @@ class RPKeyRotationOPEncKeyTest extends AbstractRpTest
 
         // Get authorization redirect uri
         $requestObjectFactory = new RequestObjectFactory();
-        $authorizationService = new AuthorizationService();
+        $authorizationService = $this->authorizationService();
 
         $authSession = AuthSession::fromArray([
             'state' => base64url_encode(random_bytes(32)),

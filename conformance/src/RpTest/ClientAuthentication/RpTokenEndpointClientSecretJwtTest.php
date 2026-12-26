@@ -6,7 +6,6 @@ namespace Facile\OpenIDClient\ConformanceTest\RpTest\ClientAuthentication;
 
 use Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
-use Facile\OpenIDClient\Service\AuthorizationService;
 use PHPUnit\Framework\Assert;
 
 use function Facile\OpenIDClient\base64url_encode;
@@ -30,7 +29,7 @@ class RpTokenEndpointClientSecretJwtTest extends AbstractRpTest
             'token_endpoint_auth_method' => 'client_secret_jwt',
         ]);
 
-        $authorizationService = new AuthorizationService();
+        $authorizationService = $this->authorizationService();
 
         $uri = $authorizationService->getAuthorizationUri($client, [
             'response_type' => $testInfo->getResponseType(),

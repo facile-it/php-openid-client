@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Facile\OpenIDClient\ConformanceTest\RpTest\IdToken;
 
+use Facile\JoseVerifier\Exception\InvalidTokenExceptionInterface;
 use Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
-use Facile\OpenIDClient\Service\AuthorizationService;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\AssertionFailedError;
 use Throwable;
@@ -33,7 +33,7 @@ class RpIdTokenBadSigHS256Test extends AbstractRpTest
         Assert::assertSame('HS256', $client->getMetadata()->get('id_token_signed_response_alg'));
 
         // Get authorization redirect uri
-        $authorizationService = new AuthorizationService();
+        $authorizationService = $this->authorizationService();
         $uri = $authorizationService->getAuthorizationUri($client, [
             'response_type' => $testInfo->getResponseType(),
             'nonce' => base64url_encode(random_bytes(32)),
@@ -47,8 +47,7 @@ class RpIdTokenBadSigHS256Test extends AbstractRpTest
             $authorizationService->callback($client, $params);
             throw new AssertionFailedError('No assertions');
         } catch (Throwable $e) {
-            Assert::assertSame('Invalid token provided', $e->getMessage());
-            Assert::assertRegExp('/Invalid signature/', $e->getPrevious()->getMessage());
+            Assert::assertInstanceOf(InvalidTokenExceptionInterface::class, $e);
         }
     }
 }

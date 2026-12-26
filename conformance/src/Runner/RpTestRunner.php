@@ -32,6 +32,10 @@ class RpTestRunner
             if (0 === Assert::getCount()) {
                 throw new IncompleteTestError('There was no assertions in test');
             }
+
+            if ($test instanceof \Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest) {
+                $test->verifyRemoteInstanceResult();
+            }
         } catch (Throwable $e) {
             $testResult->setException($e);
         }

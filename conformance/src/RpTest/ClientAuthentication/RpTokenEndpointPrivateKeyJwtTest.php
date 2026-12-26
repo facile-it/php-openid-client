@@ -6,7 +6,6 @@ namespace Facile\OpenIDClient\ConformanceTest\RpTest\ClientAuthentication;
 
 use Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
-use Facile\OpenIDClient\Service\AuthorizationService;
 use Jose\Component\Core\JWKSet;
 use Jose\Component\KeyManagement\JWKFactory;
 use PHPUnit\Framework\Assert;
@@ -30,7 +29,7 @@ class RpTokenEndpointPrivateKeyJwtTest extends AbstractRpTest
 
     public function execute(TestInfo $testInfo): void
     {
-        $jwk = JWKFactory::createRSAKey(2_048, ['use' => 'sig', 'alg' => 'RS256']);
+        $jwk = JWKFactory::createRSAKey(2_048, ['use' => 'sig', 'alg' => 'RS256', 'kid' => 'client-key-1']);
         $jwks = new JWKSet([$jwk]);
         $publicJwks = new JWKSet([$jwk->toPublic()]);
 
@@ -39,7 +38,7 @@ class RpTokenEndpointPrivateKeyJwtTest extends AbstractRpTest
             'jwks' => json_decode(json_encode($publicJwks), true),
         ], $jwks);
 
-        $authorizationService = new AuthorizationService();
+        $authorizationService = $this->authorizationService();
 
         $uri = $authorizationService->getAuthorizationUri($client, [
             'response_type' => $testInfo->getResponseType(),
@@ -54,5 +53,10 @@ class RpTokenEndpointPrivateKeyJwtTest extends AbstractRpTest
         $tokenSet = $authorizationService->callback($client, $params);
 
         Assert::assertNotNull($tokenSet->getIdToken());
+
+        if (null !== $tokenSet->getAccessToken()) {
+            $userInfo = $this->userInfoService()->getUserInfo($client, $tokenSet);
+            Assert::assertArrayHasKey('sub', $userInfo);
+        }
     }
 }

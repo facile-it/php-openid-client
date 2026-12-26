@@ -6,7 +6,6 @@ namespace Facile\OpenIDClient\ConformanceTest\RpTest\ResponseTypeAndResponseMode
 
 use Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
-use Facile\OpenIDClient\Service\AuthorizationService;
 use PHPUnit\Framework\Assert;
 
 class RPResponseTypeCodeTest extends AbstractRpTest
@@ -23,7 +22,7 @@ class RPResponseTypeCodeTest extends AbstractRpTest
         Assert::assertSame('code', $testInfo->getResponseType());
 
         // Get authorization redirect uri
-        $authorizationService = new AuthorizationService();
+        $authorizationService = $this->authorizationService();
         $uri = $authorizationService->getAuthorizationUri($client, ['response_type' => $testInfo->getResponseType()]);
         // Simulate a redirect and create the server request
         $serverRequest = $this->simulateAuthRedirect($uri);
@@ -31,5 +30,15 @@ class RPResponseTypeCodeTest extends AbstractRpTest
         $params = $authorizationService->getCallbackParams($serverRequest, $client);
 
         Assert::assertArrayHasKey('code', $params);
+
+        // Exchange the authorization code for tokens
+        $tokenSet = $authorizationService->callback($client, $params);
+
+        Assert::assertNotNull($tokenSet->getAccessToken());
+
+        // The suite expects a userinfo request for the openid scope
+        $userInfo = $this->userInfoService()->getUserInfo($client, $tokenSet);
+
+        Assert::assertArrayHasKey('sub', $userInfo);
     }
 }

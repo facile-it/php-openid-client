@@ -6,7 +6,6 @@ namespace Facile\OpenIDClient\ConformanceTest\RpTest\IdToken;
 
 use Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
-use Facile\OpenIDClient\Service\AuthorizationService;
 use PHPUnit\Framework\Assert;
 
 use function Facile\OpenIDClient\base64url_encode;
@@ -37,7 +36,7 @@ class RpIdTokenSigEncA128KWTest extends AbstractRpTest
         Assert::assertSame('A256CBC-HS512', $client->getMetadata()->get('id_token_encrypted_response_enc'));
 
         // Get authorization redirect uri
-        $authorizationService = new AuthorizationService();
+        $authorizationService = $this->authorizationService();
         $uri = $authorizationService->getAuthorizationUri($client, [
             'response_type' => $testInfo->getResponseType(),
             'nonce' => base64url_encode(random_bytes(32)),

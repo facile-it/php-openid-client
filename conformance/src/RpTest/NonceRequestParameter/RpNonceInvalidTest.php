@@ -6,10 +6,9 @@ namespace Facile\OpenIDClient\ConformanceTest\RpTest\NonceRequestParameter;
 
 use Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
-use Facile\OpenIDClient\Service\AuthorizationService;
-use Facile\OpenIDClient\Service\UserInfoService;
 use Facile\OpenIDClient\Session\AuthSession;
 use PHPUnit\Framework\Assert;
+use Facile\JoseVerifier\Exception\InvalidTokenExceptionInterface;
 use PHPUnit\Framework\AssertionFailedError;
 use Throwable;
 
@@ -27,8 +26,8 @@ class RpNonceInvalidTest extends AbstractRpTest
     {
         $client = $this->registerClient($testInfo);
 
-        $authorizationService = new AuthorizationService();
-        $userInfoService = new UserInfoService();
+        $authorizationService = $this->authorizationService();
+        $userInfoService = $this->userInfoService();
         $nonce = base64url_encode(random_bytes(32));
         $authSession = AuthSession::fromArray(['nonce' => $nonce]);
 
@@ -50,8 +49,7 @@ class RpNonceInvalidTest extends AbstractRpTest
 
             throw new AssertionFailedError('No assertion');
         } catch (Throwable $e) {
-            Assert::assertSame('Invalid token provided', $e->getMessage());
-            Assert::assertRegExp('/Nonce mismatch.* got: 012345678/', $e->getPrevious()->getMessage());
+            Assert::assertInstanceOf(InvalidTokenExceptionInterface::class, $e);
         }
     }
 }

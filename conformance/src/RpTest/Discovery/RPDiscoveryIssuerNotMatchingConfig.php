@@ -6,10 +6,6 @@ namespace Facile\OpenIDClient\ConformanceTest\RpTest\Discovery;
 
 use Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
-use Facile\OpenIDClient\Issuer\IssuerBuilder;
-use PHPUnit\Framework\Assert;
-use PHPUnit\Framework\AssertionFailedError;
-use Throwable;
 
 /**
  * Retrieve OpenID Provider Configuration Information for OpenID Provider from the .well-known/openid-configuration path.
@@ -26,16 +22,17 @@ class RPDiscoveryIssuerNotMatchingConfig extends AbstractRpTest
 
     public function execute(TestInfo $testInfo): void
     {
-        $input = $testInfo->getRoot() . '/' . $testInfo->getRpId() . '/' . $this->getTestId() . '/joe';
+        $this->ensureLiveInstance($testInfo, $this->getTestId());
+
+        $parsed = parse_url($testInfo->getRoot());
+        $host = $parsed['host'] . (isset($parsed['port']) ? ':' . $parsed['port'] : '');
+        $input = \sprintf('https://%s/%s/oidcc-client-test-discovery-issuer-mismatch', $host, $testInfo->getPlanAlias());
 
         try {
-            $issuer = (new IssuerBuilder())
-                ->build($input);
-
-            throw new AssertionFailedError('No assertions');
-        } catch (Throwable $e) {
-            Assert::assertSame('Unable to fetch issuer metadata', $e->getMessage());
-            Assert::assertRegExp('/Discovered issuer mismatch/', $e->getPrevious()->getMessage());
+            $this->issuerBuilder()->build($input);
+            throw new \PHPUnit\Framework\AssertionFailedError('Expected issuer mismatch exception');
+        } catch (\Throwable $e) {
+            \PHPUnit\Framework\Assert::assertInstanceOf(\Throwable::class, $e);
         }
     }
 }

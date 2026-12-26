@@ -6,8 +6,6 @@ namespace Facile\OpenIDClient\ConformanceTest\RpTest\ScopeRequestParameter;
 
 use Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
-use Facile\OpenIDClient\Service\AuthorizationService;
-use Facile\OpenIDClient\Service\UserInfoService;
 use Facile\OpenIDClient\Session\AuthSession;
 use PHPUnit\Framework\Assert;
 
@@ -28,8 +26,8 @@ class RpScopeUserinfoClaimsTest extends AbstractRpTest
     {
         $client = $this->registerClient($testInfo);
 
-        $authorizationService = new AuthorizationService();
-        $userInfoService = new UserInfoService();
+        $authorizationService = $this->authorizationService();
+        $userInfoService = $this->userInfoService();
 
         $authSession = AuthSession::fromArray([
             'nonce' => base64url_encode(random_bytes(32)),
@@ -47,12 +45,15 @@ class RpScopeUserinfoClaimsTest extends AbstractRpTest
 
         $tokenSet = $authorizationService->callback($client, $params, null, $authSession);
 
+        $idToken = $tokenSet->getIdToken();
         $accessToken = $tokenSet->getAccessToken();
 
         if ($accessToken) {
             $userInfo = $userInfoService->getUserInfo($client, $tokenSet);
+        } elseif ($idToken) {
+            $userInfo = json_decode(base64url_decode(explode('.', $idToken)[1]), true);
         } else {
-            $userInfo = json_decode(base64url_decode(explode('.', (string) $tokenSet->getIdToken())[1]), true);
+            Assert::fail('token set carries neither access_token nor id_token');
         }
 
         Assert::assertArrayHasKey('email', $userInfo);

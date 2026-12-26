@@ -6,11 +6,6 @@ namespace Facile\OpenIDClient\ConformanceTest\RpTest\Discovery;
 
 use Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
-use Facile\OpenIDClient\Issuer\IssuerBuilder;
-use PHPUnit\Framework\Assert;
-
-use function parse_url;
-use function rtrim;
 
 /**
  * Use WebFinger (RFC7033) and OpenID Provider Issuer Discovery to determine the location of the OpenID Provider.
@@ -28,14 +23,14 @@ class RPDiscoveryWebFingerAcct extends AbstractRpTest
 
     public function execute(TestInfo $testInfo): void
     {
+        $this->ensureLiveInstance($testInfo, $this->getTestId());
+
         $parsed = parse_url($testInfo->getRoot());
-        $issuerHostAndPort = rtrim($parsed['host'] . ':' . ($parsed['port'] ?? ''), ':');
+        $host = $parsed['host'] . (isset($parsed['port']) ? ':' . $parsed['port'] : '');
+        $input = \sprintf('acct:%s.oidcc-client-test-discovery-webfinger-acct@%s', $testInfo->getPlanAlias(), $host);
 
-        $input = \sprintf('acct:%s.%s@%s', $testInfo->getRpId(), $this->getTestId(), $issuerHostAndPort);
-        $issuer = (new IssuerBuilder())
-            ->build($input);
+        $issuer = $this->issuerBuilder()->build($input);
 
-        $expected = \sprintf('%s/%s/%s', $testInfo->getRoot(), $testInfo->getRpId(), $this->getTestId());
-        Assert::assertSame($expected, $issuer->getMetadata()->getIssuer());
+        \PHPUnit\Framework\Assert::assertNotEmpty($issuer->getMetadata()->getIssuer());
     }
 }

@@ -25,13 +25,34 @@ class TestInfo
 
     public const PROFILE_DYNAMIC = 'dynamic';
 
+    public const PROFILE_FORM_POST = 'form_post';
+
+    public const PROFILE_CLIENT_SECRET_JWT = 'client_secret_jwt';
+
+    public const PROFILE_PRIVATE_KEY_JWT = 'private_key_jwt';
+
+    public const PROFILE_IDTOKEN_HS256 = 'id_token-hs256';
+
+    public const PROFILE_IDTOKEN_ES256 = 'id_token-es256';
+
+    public const PROFILE_IDTOKEN_SIGENC = 'id_token-sig+enc';
+
+    public const PROFILE_USERINFO_SIG = 'userinfo-sig';
+
+    public const PROFILE_USERINFO_ENC = 'userinfo-enc';
+
+    public const PROFILE_CLAIMS = 'claims';
+
+    public const PROFILE_REFRESH_TOKEN = 'refresh_token';
+
     private readonly string $root;
 
     public function __construct(
         private readonly string $profile,
         private readonly string $responseType = 'code',
-        private readonly string $rpId = 'tmv_php-openid-client',
-        string $root = 'https://rp.certification.openid.net:8080/',
+        private readonly string $rpId = 'facile_php-openid-client',
+        string $root = 'https://www.certification.openid.net',
+        private readonly string $planAlias = 'php-openid-client-basic',
     ) {
         $this->root = rtrim($root, '/');
     }
@@ -64,5 +85,19 @@ class TestInfo
     public function getRpLogsUri(): string
     {
         return $this->getRoot() . '/log/' . $this->getRpId();
+    }
+
+    /**
+     * Discovery document of the suite's OP instance for the current plan.
+     * The local suite exposes it under /test/a/<plan alias>/.
+     */
+    public function getDiscoveryUrl(): string
+    {
+        return $this->root . '/test/a/' . $this->planAlias . '/.well-known/openid-configuration';
+    }
+
+    public function getPlanAlias(): string
+    {
+        return $this->planAlias;
     }
 }

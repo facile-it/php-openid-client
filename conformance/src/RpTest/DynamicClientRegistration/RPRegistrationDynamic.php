@@ -6,8 +6,6 @@ namespace Facile\OpenIDClient\ConformanceTest\RpTest\DynamicClientRegistration;
 
 use Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
-use Facile\OpenIDClient\Issuer\IssuerBuilder;
-use Facile\OpenIDClient\Service\RegistrationService;
 use PHPUnit\Framework\Assert;
 
 /**
@@ -24,11 +22,12 @@ class RPRegistrationDynamic extends AbstractRpTest
 
     public function execute(TestInfo $testInfo): void
     {
-        $clientRegistrationService = new RegistrationService();
+        $this->ensureLiveInstance($testInfo, $this->getTestId());
 
-        $configUri = \sprintf('%s/%s/%s/.well-known/openid-configuration', $testInfo->getRoot(), $testInfo->getRpId(), $this->getTestId());
-        $issuer = (new IssuerBuilder())
-            ->build($configUri);
+        $clientRegistrationService = $this->registrationService();
+
+        $configUri = $this->discoveryUrl($testInfo);
+        $issuer = $this->issuerBuilder()->build($configUri);
 
         $metadata = $clientRegistrationService->register($issuer, [
             'client_name' => $testInfo->getRpId() . '/' . $this->getTestId(),
@@ -41,6 +40,8 @@ class RPRegistrationDynamic extends AbstractRpTest
         ]);
 
         Assert::assertArrayHasKey('client_id', $metadata);
-        Assert::assertArrayHasKey('client_secret_expires_at', $metadata);
+        if (\array_key_exists('client_secret', $metadata)) {
+            Assert::assertArrayHasKey('client_secret_expires_at', $metadata);
+        }
     }
 }

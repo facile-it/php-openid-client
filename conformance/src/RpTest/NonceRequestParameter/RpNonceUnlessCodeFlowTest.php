@@ -7,7 +7,6 @@ namespace Facile\OpenIDClient\ConformanceTest\RpTest\NonceRequestParameter;
 use Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
 use Facile\OpenIDClient\Exception\InvalidArgumentException;
-use Facile\OpenIDClient\Service\AuthorizationService;
 use Facile\OpenIDClient\Session\AuthSession;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\AssertionFailedError;
@@ -33,7 +32,7 @@ class RpNonceUnlessCodeFlowTest extends AbstractRpTest
     {
         $client = $this->registerClient($testInfo);
 
-        $authorizationService = new AuthorizationService();
+        $authorizationService = $this->authorizationService();
 
         try {
             $authorizationService->getAuthorizationUri($client, [
@@ -42,7 +41,7 @@ class RpNonceUnlessCodeFlowTest extends AbstractRpTest
 
             throw new AssertionFailedError('No assertion');
         } catch (InvalidArgumentException $e) {
-            Assert::assertRegExp('/nonce MUST be provided for implicit and hybrid flows/', $e->getMessage());
+            Assert::assertMatchesRegularExpression('/nonce MUST be provided for implicit and hybrid flows/', $e->getMessage());
         }
 
         $nonce = base64url_encode(random_bytes(32));

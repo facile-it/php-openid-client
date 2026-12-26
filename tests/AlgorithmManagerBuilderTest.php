@@ -40,6 +40,6 @@ class AlgorithmManagerBuilderTest extends TestCase
 
         self::assertNotNull($manager->get('RS256'));
         self::assertNotNull($manager->get('ES256'));
-        self::assertNotNull($manager->get('EdDSA'));
+        self::assertNotNull($manager->get('Ed25519'));
     }
 }

@@ -6,7 +6,6 @@ namespace Facile\OpenIDClient\ConformanceTest\RpTest\IdToken;
 
 use Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
-use Facile\OpenIDClient\Service\AuthorizationService;
 use PHPUnit\Framework\Assert;
 
 use function Facile\OpenIDClient\base64url_encode;
@@ -32,7 +31,7 @@ class RpIdTokenSigNoneTest extends AbstractRpTest
         Assert::assertSame('none', $client->getMetadata()->get('id_token_signed_response_alg'));
 
         // Get authorization redirect uri
-        $authorizationService = new AuthorizationService();
+        $authorizationService = $this->authorizationService();
         $uri = $authorizationService->getAuthorizationUri($client, [
             'response_type' => $testInfo->getResponseType(),
             'nonce' => base64url_encode(random_bytes(32)),
@@ -45,5 +44,10 @@ class RpIdTokenSigNoneTest extends AbstractRpTest
         $tokenSet = $authorizationService->callback($client, $params);
 
         Assert::assertNotNull($tokenSet->getIdToken());
+
+        // The suite module waits for a userinfo request before it can finish
+        $userInfo = $this->userInfoService()->getUserInfo($client, $tokenSet);
+
+        Assert::assertArrayHasKey('sub', $userInfo);
     }
 }

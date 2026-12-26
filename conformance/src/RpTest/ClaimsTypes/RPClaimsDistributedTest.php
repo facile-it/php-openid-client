@@ -7,8 +7,6 @@ namespace Facile\OpenIDClient\ConformanceTest\RpTest\ClaimsTypes;
 use Facile\OpenIDClient\Claims\DistributedParser;
 use Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
-use Facile\OpenIDClient\Service\AuthorizationService;
-use Facile\OpenIDClient\Service\UserInfoService;
 use Facile\OpenIDClient\Session\AuthSession;
 use PHPUnit\Framework\Assert;
 
@@ -31,8 +29,8 @@ class RPClaimsDistributedTest extends AbstractRpTest
     {
         $client = $this->registerClient($testInfo);
 
-        $authorizationService = new AuthorizationService();
-        $userInfoService = new UserInfoService();
+        $authorizationService = $this->authorizationService();
+        $userInfoService = $this->userInfoService();
         $distributedClaims = new DistributedParser();
 
         $authSession = AuthSession::fromArray([
@@ -52,7 +50,7 @@ class RPClaimsDistributedTest extends AbstractRpTest
         $userInfo = $userInfoService->getUserInfo($client, $tokenSet);
         $distributed = $distributedClaims->fetch($client, $userInfo);
 
-        Assert::assertArrayHasKey('age', $distributed);
-        Assert::assertSame(30, $distributed['age']);
+        Assert::assertArrayHasKey('credit_score', $distributed);
+        Assert::assertSame(650, $distributed['credit_score']);
     }
 }

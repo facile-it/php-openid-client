@@ -7,8 +7,6 @@ namespace Facile\OpenIDClient\ConformanceTest\RpTest\ClaimsTypes;
 use Facile\OpenIDClient\Claims\AggregateParser;
 use Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
-use Facile\OpenIDClient\Service\AuthorizationService;
-use Facile\OpenIDClient\Service\UserInfoService;
 use Facile\OpenIDClient\Session\AuthSession;
 use PHPUnit\Framework\Assert;
 
@@ -31,9 +29,9 @@ class RPClaimsAggregatedTest extends AbstractRpTest
     {
         $client = $this->registerClient($testInfo);
 
-        $authorizationService = new AuthorizationService();
-        $userInfoService = new UserInfoService();
-        $aggregatedClaims = new AggregateParser();
+        $authorizationService = $this->authorizationService();
+        $userInfoService = $this->userInfoService();
+        $aggregatedClaims = new AggregateParser(allowUnsecuredClaimSources: true);
 
         $authSession = AuthSession::fromArray([
             'nonce' => base64url_encode(random_bytes(32)),
@@ -52,10 +50,11 @@ class RPClaimsAggregatedTest extends AbstractRpTest
         $userInfo = $userInfoService->getUserInfo($client, $tokenSet);
         $aggregated = $aggregatedClaims->unpack($client, $userInfo);
 
-        Assert::assertArrayHasKey('shoe_size', $aggregated);
-        Assert::assertArrayHasKey('eye_color', $aggregated);
+        Assert::assertArrayHasKey('address', $aggregated);
+        Assert::assertArrayHasKey('phone_number', $aggregated);
 
-        Assert::assertSame(8, $aggregated['shoe_size']);
-        Assert::assertSame('blue', $aggregated['eye_color']);
+        Assert::assertSame('+1 (310) 123-4567', $aggregated['phone_number']);
+        Assert::assertIsArray($aggregated['address']);
+        Assert::assertSame('Los Angeles', $aggregated['address']['locality'] ?? null);
     }
 }
