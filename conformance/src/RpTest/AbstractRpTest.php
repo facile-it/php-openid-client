@@ -401,7 +401,7 @@ abstract class AbstractRpTest implements RpTestInterface
         $registrationService = $this->registrationService();
 
         $defaultAuthMethod = 'client_secret_basic';
-        if (str_contains($testInfo->getResponseType(), 'token') && ! str_contains($testInfo->getResponseType(), 'code')) {
+        if ($testInfo->getProfile() === TestInfo::PROFILE_IMPLICIT_IDTOKEN_TOKEN) {
             $defaultAuthMethod = 'none';
         }
 
