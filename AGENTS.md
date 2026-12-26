@@ -4,6 +4,17 @@ This file defines the operating rules, conventions, architecture, and quality ga
 
 ---
 
+## Skills Routing
+
+When working on specialized domains, refer to the project skills in `.agents/skills/`:
+
+| Task Domain | Skill Path | Purpose |
+|---|---|---|
+| **Conformance Test Harness** | `.agents/skills/oidf-conformance-harness/SKILL.md` | Running the CLI (`bin/console test`), debugging remote OIDF instances, resolving alias conflicts, and Spring REST API behaviors. |
+| **OIDC Certification & Evidence** | `.agents/skills/oidc-certification-evidence/SKILL.md` | Authoring test implementations for `--show-implementation` (`-i`), profile matrix mapping, and protocol applicability rules. |
+
+---
+
 ## 1. Project Identity & Scope
 
 - **Repository**: `facile-it/php-openid-client`
@@ -17,7 +28,10 @@ This file defines the operating rules, conventions, architecture, and quality ga
   - OpenID Connect Refresh Token Grant
   - JWT Client Authentication: `client_secret_jwt` (HMAC SHA-2) and `private_key_jwt` (RSA/EC with `kid`)
   - Aggregated and Distributed Claims (OIDC Core §5.6)
+  - RFC 8705 (MTLS), RFC 9101 (JAR), RFC 9470 (JWT Introspection Response)
 - **PSR Compliance**: PSR-7 (HTTP Messages), PSR-17 (HTTP Factories), PSR-18 (HTTP Client via `php-http/discovery`).
+- **PHP Baseline Compatibility**: Code in `src/` must remain strictly compatible with **PHP 8.2**. Never use features introduced in PHP 8.3+ (e.g. typed class constants, `json_validate()`, dynamic class constant fetch). CI runs against a matrix of PHP 8.2 through 8.6.
+- **Dependency Management**: Keep external dependencies minimal. Never add runtime dependencies without prior discussion and user approval. Validate constraints with `composer check-platform-reqs`.
 
 ---
 
@@ -52,13 +66,16 @@ This file defines the operating rules, conventions, architecture, and quality ga
 
 ---
 
-## 3. Core Guardrails for AI Agents
+## 3. Core Guardrails & Git Conventions
 
 1. **Breaking Changes Require User Approval**:
    - Any breaking change to the public API, interfaces, method signatures, or return types must be explicitly proposed, discussed, and approved by the user before implementation.
-2. **Git Commit Conventions**:
+2. **Branching Strategy**:
+   - **Base Branch**: `master`.
+   - **Branch Naming**: `fix/<short-description>`, `feat/<short-description>`, `refactor/<short-description>`, `chore/<short-description>`.
+3. **Git Commit & PR Conventions**:
    - Format: Conventional Commits (`fix: ...`, `refactor: ...`, `test: ...`, `feat: ...`, `chore: ...`).
-   - Granularity: Dedicated single-purpose commits. Do not lump unrelated refactors or changes together.
+   - Granularity: Dedicated single-purpose commits. Do not lump unrelated refactors or changes together. Keep a clean commit history without intermediate WIP commits in final pull requests.
    - Changelog: Update `CHANGELOG.md` under `## [Unreleased]` for user-facing changes, features, security updates, or bug fixes following Keep a Changelog conventions.
 
 ---
@@ -81,7 +98,7 @@ vendor/bin/rector                      # apply changes
 vendor/bin/psalm --no-cache            # must report 0 issues
 
 # 4. PHPUnit Unit Tests
-vendor/bin/phpunit                     # all 255 tests must pass
+vendor/bin/phpunit                     # all unit tests must pass (0 failures, 0 errors)
 ```
 
 ### Psalm Guidelines:
@@ -90,35 +107,16 @@ vendor/bin/phpunit                     # all 255 tests must pass
 
 ---
 
-## 5. Conformance Test Harness (`conformance/`)
+## 5. Conformance Test Harness Overview (`conformance/`)
 
 The harness in `conformance/` validates client compliance against the official OpenID Foundation Java Conformance Suite (`https://www.certification.openid.net`).
 
-### CLI Usage:
-```bash
-# Set your API token from certification.openid.net
-export CONFORMANCE_TOKEN="eyJhbGciOi..."
+For comprehensive execution procedures, REST API signatures, and remote troubleshooting, consult `.agents/skills/oidf-conformance-harness/SKILL.md`.
 
-# Run a specific certification profile
-php conformance/bin/console test -p code-basic
-
-# Run an individual module and display its code snippet for OIDF submission
-php conformance/bin/console test -p code+id_token+token-hybrid -t rp-id_token-missing-c_hash -i
-
-# Run multiple profiles ignoring intermediate errors
-php conformance/bin/console test -p configuration -p refresh_token --ignore-errors
-```
-
-### Key Conformance Invariants:
-1. **Stateless Dynamic Plan Resolution**:
-   - Plan IDs are transient MongoDB identifiers on the remote server. The harness dynamically resolves all account plans via `GET /api/plan?start=0&length=1000`.
-2. **Zero False Positives via Remote Verification**:
-   - A test must **never** be considered passed based only on a local PHPUnit `try / catch`. `RpTestRunner` calls `RemoteInstanceVerifier`, which polls `/api/info/<instanceId>` to verify `result === 'PASSED'` (or `WARNING`).
-3. **Alias Hygiene & Background Timers**:
-   - Negative tests (where the client rejects an invalid token and halts) trigger a 5-second background sleep on the OIDF server (`waitTimeoutSeconds = 5`). `RemoteInstanceVerifier` polls until `status === 'FINISHED'` to let this timer expire naturally before releasing the alias. Starting another test prematurely triggers `Stopping test due to alias conflict`.
-   - Positive tests **must** complete their flow by invoking `$userInfoService->getUserInfo($client, $tokenSet)` to avoid leaving the server waiting indefinitely.
-4. **Preserve Explicit `--show-implementation` Code**:
-   - The `-i` option extracts the `execute()` method via Reflection (`ImplementationProvider`) to generate evidence for OIDF certification reviewers. Keep `execute()` bodies explicit, linear, and self-contained; do not hide core protocol calls inside opaque helpers.
+### Core Invariants:
+1. **Dynamic Plan Resolution**: All plans are resolved dynamically via `GET /api/plan?start=0&length=1000`. No static plan ID files are used.
+2. **Zero False Positives via Remote Verification**: Local `try / catch` assertions are never sufficient on their own. `RemoteInstanceVerifier` validates that `/api/info/<instanceId>` reaches `status === 'FINISHED'` with `result === 'PASSED'` (or `WARNING`).
+3. **Preserve Explicit `--show-implementation` Code**: Test `execute()` methods must remain explicit and linear so that Reflection (`ImplementationProvider`) can extract clean evidence for official OIDF certification forms.
 
 ---
 
