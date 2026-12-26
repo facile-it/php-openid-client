@@ -165,6 +165,7 @@ final readonly class AuthorizationService
                 ->withNonce($authSession?->getNonce())
                 ->verify($idToken);
             $this->assertAtHashPresent($idToken, $claims, $tokenSet->getAccessToken());
+            $this->assertCHashPresent($idToken, $claims, $tokenSet->getCode());
             $tokenSet = $tokenSet->withClaims($claims);
         }
 
@@ -302,6 +303,10 @@ final readonly class AuthorizationService
 
     /**
      * @param TokenSetClaimsType $claims
+     *
+     * Note: this defensive check is applied here because facile-it/php-jose-verifier's
+     * IdTokenVerifier currently does not enforce at_hash as a mandatory claim when withAccessToken()
+     * is provided. Ideally, this requirement should be implemented upstream in php-jose-verifier.
      */
     private function assertAtHashPresent(string $idToken, array $claims, ?string $accessToken): void
     {
@@ -319,6 +324,33 @@ final readonly class AuthorizationService
         /** @psalm-suppress RedundantConditionGivenDocblockType */
         if (! \array_key_exists('at_hash', $claims)) {
             throw OAuth2Exception::fromParameters(['error' => 'invalid_token', 'error_description' => 'The id_token is missing the at_hash claim']);
+        }
+    }
+
+    /**
+     * @param TokenSetClaimsType $claims
+     *
+     * Note: this defensive check is applied here because facile-it/php-jose-verifier's
+     * IdTokenVerifier currently does not enforce c_hash as a mandatory claim when withCode()
+     * is provided (OIDC Core §3.3.2.11). Ideally, this requirement should be implemented upstream
+     * in php-jose-verifier.
+     */
+    private function assertCHashPresent(string $idToken, array $claims, ?string $code): void
+    {
+        if (null === $code) {
+            return;
+        }
+
+        $header = explode('.', $idToken)[0] ?? '';
+        /** @var array<string, mixed>|null $decoded */
+        $decoded = json_decode(base64url_decode($header), true);
+        if (\is_array($decoded) && 'none' === ($decoded['alg'] ?? null)) {
+            return;
+        }
+
+        /** @psalm-suppress RedundantConditionGivenDocblockType */
+        if (! \array_key_exists('c_hash', $claims)) {
+            throw OAuth2Exception::fromParameters(['error' => 'invalid_token', 'error_description' => 'The id_token is missing the c_hash claim']);
         }
     }
 
