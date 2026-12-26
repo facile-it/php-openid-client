@@ -6,7 +6,6 @@ namespace Facile\OpenIDClient\ConformanceTest\RpTest\IdToken;
 
 use Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
-use Facile\OpenIDClient\Service\AuthorizationService;
 use Facile\OpenIDClient\Session\AuthSession;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\AssertionFailedError;
@@ -33,7 +32,7 @@ class RpIdTokenBadCHashTest extends AbstractRpTest
         $client = $this->registerClient($testInfo);
 
         // Get authorization redirect uri
-        $authorizationService = new AuthorizationService();
+        $authorizationService = $this->authorizationService();
 
         $authSession = AuthSession::fromArray([
             'nonce' => base64url_encode(random_bytes(32)),
@@ -53,8 +52,8 @@ class RpIdTokenBadCHashTest extends AbstractRpTest
             $authorizationService->callback($client, $params, null, $authSession);
             throw new AssertionFailedError('No assertion');
         } catch (Throwable $e) {
-            Assert::assertSame('Invalid token provided', $e->getMessage());
-            Assert::assertRegExp('/c_hash mismatch/', $e->getPrevious()->getMessage());
+            $message = $e->getMessage() . '|' . ($e->getPrevious()?->getMessage() ?? '');
+            Assert::assertMatchesRegularExpression('/c_hash mismatch/', $message);
         }
     }
 }

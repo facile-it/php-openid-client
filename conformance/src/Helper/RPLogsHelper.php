@@ -28,8 +28,12 @@ class RPLogsHelper
 
     public function clearLogs(string $root, string $rpId): void
     {
-        $request = $this->requestFactory->createRequest('GET', $root . '/log/' . $rpId);
-        $response = $this->client->sendRequest($request);
+        try {
+            $request = $this->requestFactory->createRequest('GET', $root . '/log/' . $rpId);
+            $response = $this->client->sendRequest($request);
+        } catch (\Throwable) {
+            return;
+        }
 
         if (! preg_match('/Clear all test logs/', (string) $response->getBody())) {
             return;

@@ -6,8 +6,6 @@ namespace Facile\OpenIDClient\ConformanceTest\RpTest\UserInfoEndpoint;
 
 use Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
-use Facile\OpenIDClient\Service\AuthorizationService;
-use Facile\OpenIDClient\Service\UserInfoService;
 use Facile\OpenIDClient\Session\AuthSession;
 use PHPUnit\Framework\Assert;
 
@@ -30,8 +28,8 @@ class RpUserInfoBearerHeaderTest extends AbstractRpTest
     {
         $client = $this->registerClient($testInfo);
 
-        $authorizationService = new AuthorizationService();
-        $userInfoService = new UserInfoService();
+        $authorizationService = $this->authorizationService();
+        $userInfoService = $this->userInfoService();
 
         $authSession = AuthSession::fromArray([
             'nonce' => base64url_encode(random_bytes(32)),

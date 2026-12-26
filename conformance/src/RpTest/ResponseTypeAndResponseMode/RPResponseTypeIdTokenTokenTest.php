@@ -6,7 +6,6 @@ namespace Facile\OpenIDClient\ConformanceTest\RpTest\ResponseTypeAndResponseMode
 
 use Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
-use Facile\OpenIDClient\Service\AuthorizationService;
 use Facile\OpenIDClient\Session\AuthSession;
 use PHPUnit\Framework\Assert;
 
@@ -27,7 +26,7 @@ class RPResponseTypeIdTokenTokenTest extends AbstractRpTest
         Assert::assertSame('id_token token', $testInfo->getResponseType());
 
         // Get authorization redirect uri
-        $authorizationService = new AuthorizationService();
+        $authorizationService = $this->authorizationService();
 
         $authSession = AuthSession::fromArray([
             'nonce' => base64url_encode(random_bytes(32)),
@@ -43,5 +42,11 @@ class RPResponseTypeIdTokenTokenTest extends AbstractRpTest
         $params = $authorizationService->getCallbackParams($serverRequest, $client);
         Assert::assertArrayHasKey('id_token', $params);
         Assert::assertArrayHasKey('access_token', $params);
+
+        $tokenSet = $authorizationService->callback($client, $params, null, $authSession);
+        Assert::assertNotNull($tokenSet->getAccessToken());
+
+        $userInfo = $this->userInfoService()->getUserInfo($client, $tokenSet);
+        Assert::assertArrayHasKey('sub', $userInfo);
     }
 }

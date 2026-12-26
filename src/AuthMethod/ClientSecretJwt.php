@@ -74,7 +74,7 @@ final class ClientSecretJwt extends AbstractJwtAuth
                 'jti' => $jti,
             ], \JSON_THROW_ON_ERROR);
 
-        $jws = $this->getJwsBuilder()->create()
+        $jws = $this->getJwsBuilder()
             ->withPayload($payload)
             ->addSignature($jwk, ['alg' => 'HS256', 'jti' => $jti])
             ->build();

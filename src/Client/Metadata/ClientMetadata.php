@@ -38,7 +38,7 @@ final class ClientMetadata implements ClientMetadataInterface
      *
      * @param array<string, mixed> $claims
      *
-     * @psalm-param ClientMetadataType|array<empty, empty> $claims
+     * @psalm-param ClientMetadataType|array{} $claims
      */
     public function __construct(string $clientId, array $claims = [])
     {

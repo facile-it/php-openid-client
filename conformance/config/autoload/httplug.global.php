@@ -29,7 +29,7 @@ return [
                         'name' => 'header_defaults',
                         'config' => [
                             'headers' => [
-                                'user-agent' => 'tmv_php-openid-client',
+                                'user-agent' => 'facile_php-openid-client',
                             ],
                         ],
                     ],

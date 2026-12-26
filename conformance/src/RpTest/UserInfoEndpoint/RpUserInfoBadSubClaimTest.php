@@ -6,8 +6,6 @@ namespace Facile\OpenIDClient\ConformanceTest\RpTest\UserInfoEndpoint;
 
 use Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
-use Facile\OpenIDClient\Service\AuthorizationService;
-use Facile\OpenIDClient\Service\UserInfoService;
 use Facile\OpenIDClient\Session\AuthSession;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\AssertionFailedError;
@@ -33,8 +31,8 @@ class RpUserInfoBadSubClaimTest extends AbstractRpTest
         $client = $this->registerClient($testInfo);
 
         // Get authorization redirect uri
-        $authorizationService = new AuthorizationService();
-        $userInfoService = new UserInfoService();
+        $authorizationService = $this->authorizationService();
+        $userInfoService = $this->userInfoService();
 
         $authSession = AuthSession::fromArray([
             'nonce' => base64url_encode(random_bytes(32)),
@@ -54,7 +52,8 @@ class RpUserInfoBadSubClaimTest extends AbstractRpTest
             $userInfoService->getUserInfo($client, $tokenSet);
             throw new AssertionFailedError('No assertions');
         } catch (Throwable $e) {
-            Assert::assertRegExp('/Userinfo sub mismatch/', $e->getMessage());
+            Assert::assertInstanceOf(\RuntimeException::class, $e);
+            Assert::assertStringContainsString('Userinfo sub mismatch', $e->getMessage());
         }
     }
 }

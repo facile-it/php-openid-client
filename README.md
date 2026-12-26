@@ -11,7 +11,26 @@ Full OpenID client implementation.
 
 Most of the library code is based on the awesome [`node-openid-client`](https://github.com/panva/node-openid-client).
 
-**The PHP extension `gmp` could be required.**
+**Note:** The PHP extension `gmp` may be required when handling certain asymmetric cryptographic operations.
+
+---
+
+## Table of Contents
+
+- [Implemented Specs and Features](#implemented-specs-and-features)
+- [HTTP Client Precedence](#http-client)
+- [Installation](#installation)
+- [Basic Usage](#basic-usage)
+- [Client Registration](#client-registration)
+- [Token Introspection](#token-introspection)
+- [Token Revocation](#token-revocation)
+- [Request Object](#request-object)
+- [Aggregated and Distributed Claims](#aggregated-and-distributed-claims)
+- [Using Middlewares](#using-middlewares)
+- [Performance Improvements for Production](#performance-improvements-for-production-environment)
+- [Using Psalm](#using-psalm)
+
+---
 
 ## Implemented specs and features
 
@@ -23,24 +42,44 @@ Most of the library code is based on the awesome [`node-openid-client`](https://
   - Client Credentials Grant
   - Client Authentication incl. `client_secret_jwt` and `private_key_jwt` methods
 - [OpenID Connect Discovery 1.0](https://openid.net/specs/openid-connect-discovery-1_0.html)
-- [OpenID Connect Dynamic Client Registration 1.0](https://openid.net/specs/openid-connect-registration-1_0.html) and [RFC7591 OAuth 2.0 Dynamic Client Registration Protocol](https://tools.ietf.org/html/rfc7591)
+- [OpenID Connect Dynamic Client Registration 1.0](https://openid.net/specs/openid-connect-registration-1_0.html) and [RFC 7591 OAuth 2.0 Dynamic Client Registration Protocol](https://tools.ietf.org/html/rfc7591)
 - [OAuth 2.0 Form Post Response Mode](https://openid.net/specs/oauth-v2-form-post-response-mode-1_0.html)
-- [RFC7009 - OAuth 2.0 Token Revocation](https://tools.ietf.org/html/rfc7009)
-- [RFC7662 - OAuth 2.0 Token Introspection](https://tools.ietf.org/html/rfc7662)
-- [RFC7592 - OAuth 2.0 Dynamic Client Registration Management Protocol](https://tools.ietf.org/html/rfc7592)
-
+- [RFC 7009 - OAuth 2.0 Token Revocation](https://tools.ietf.org/html/rfc7009)
+- [RFC 7662 - OAuth 2.0 Token Introspection](https://tools.ietf.org/html/rfc7662)
+- [RFC 7592 - OAuth 2.0 Dynamic Client Registration Management Protocol](https://tools.ietf.org/html/rfc7592)
+- [RFC 8705 - OAuth 2.0 Mutual-TLS Client Authentication and Certificate-Bound Access Tokens (MTLS)](https://www.rfc-editor.org/rfc/rfc8705.html)
+- [RFC 9101 - OAuth 2.0 JWT-Secured Authorization Request (JAR)](https://www.rfc-editor.org/rfc/rfc9101.html)
+- [RFC 9470 - OAuth 2.0 Step-Up Authentication / JWT Response for OAuth Token Introspection](https://www.rfc-editor.org/rfc/rfc9470.html)
 
 ### Supports of the following draft specifications
 
-- [JWT Response for OAuth Token Introspection - draft 03](https://tools.ietf.org/html/draft-ietf-oauth-jwt-introspection-response-03)
 - [JWT Secured Authorization Response Mode for OAuth 2.0 (JARM) - draft 02](https://openid.net/specs/openid-financial-api-jarm-wd-02.html)
-- [OAuth 2.0 JWT Secured Authorization Request (JAR)](https://tools.ietf.org/html/draft-ietf-oauth-jwsreq-19)
-- [OAuth 2.0 Mutual TLS Client Authentication and Certificate Bound Access Tokens (MTLS) - draft 15](https://tools.ietf.org/html/draft-ietf-oauth-mtls-15)
+
+
+## HTTP client
+
+The library talks HTTP through PSR-18 clients, with three injection points and a
+defined precedence:
+
+1. the client injected into a service builder (`AuthorizationServiceBuilder`,
+   `UserInfoServiceBuilder`, `RevocationServiceBuilder`); when none is set it is
+   discovered via `Http\Discovery\Psr18ClientDiscovery`;
+2. the client set on the OIDC client itself (`ClientBuilder::setHttpClient()`),
+   which takes precedence over the injected one for the token, userinfo and
+   revocation calls;
+3. the clients of the ID token verifier (JWKS provider) and of the issuer
+   metadata provider (`MetadataProviderBuilder::setHttpClient()`), injected on
+   their own builders.
+
+If you configure TLS options (e.g. a self-signed certificate), set the same
+client on all three points: otherwise the token request and the ID token
+verification will run on different clients.
 
 
 ## Installation
 
 Requirements:
+- `PHP >= 8.2`
 - `psr/http-client-implementation` implementation
 - `psr/http-factory-implementation` implementation
 - `psr/http-message-implementation` implementation
@@ -49,14 +88,14 @@ Requirements:
 composer require facile-it/php-openid-client
 ```
 
-`RSA` signing algorithms are already included from the JWT Framework package`. 
-If you need other algorithms you should install it manually.
+`RSA` signing algorithms are already included from the JWT Framework package.
+If you need other algorithms you should install them manually.
 
 ## Basic Usage
 
 For a basic usage you shouldn't require any other dependency package.
 
-Every builder have methods to customize instances with other dependencies.
+Every builder has methods to customize instances with other dependencies.
 
 ```php
 
@@ -72,7 +111,7 @@ $issuer = (new IssuerBuilder())
 $clientMetadata = ClientMetadata::fromArray([
     'client_id' => 'client-id',
     'client_secret' => 'my-client-secret',
-    'token_endpoint_auth_method' => 'client_secret_basic', // the auth method tor the token endpoint
+    'token_endpoint_auth_method' => 'client_secret_basic', // the auth method for the token endpoint
     'redirect_uris' => [
         'https://my-rp.com/callback',    
     ],
@@ -94,7 +133,7 @@ $redirectAuthorizationUri = $authorizationService->getAuthorizationUri(
 
 // Get access token
 
-/** @var ServerRequestInterface::class $serverRequest */
+/** @var ServerRequestInterface $serverRequest */
 $serverRequest = null; // get your server request
 $callbackParams = $authorizationService->getCallbackParams($serverRequest, $client);
 $tokenSet = $authorizationService->callback($client, $callbackParams);
@@ -229,7 +268,7 @@ $claims = $aggregatedParser->unpack($client, $userInfo);
 
 $distributedParser = new DistributedParser();
 $claims = $distributedParser->fetch($client, $userInfo);
-````
+```
 
 Since 1.2.0, unsecured claim-source JWTs are rejected by default. If an application explicitly trusts an unsecured claim source, opt in when constructing either parser:
 
@@ -335,7 +374,7 @@ $middleware = new CallbackMiddleware($authorizationService);
 
 This middleware will fetch user data from the userinfo endpoint and will
 provide an `Facile\OpenIDClient\Middleware\UserInfoMiddleware` attribute 
-with user infos as array.
+with user info as array.
 
 ```php
 use Facile\OpenIDClient\Middleware\UserInfoMiddleware;

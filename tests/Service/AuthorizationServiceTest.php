@@ -13,6 +13,7 @@ use Facile\OpenIDClient\Client\Metadata\ClientMetadataInterface;
 use Facile\OpenIDClient\Issuer\IssuerInterface;
 use Facile\OpenIDClient\Issuer\Metadata\IssuerMetadataInterface;
 use Facile\OpenIDClient\Exception\InvalidArgumentException;
+use Facile\OpenIDClient\Exception\OAuth2Exception;
 use Facile\OpenIDClient\Service\AuthorizationService;
 use Facile\OpenIDClient\Session\AuthSession;
 use Facile\OpenIDClient\Token\IdTokenVerifierBuilderInterface;
@@ -27,6 +28,9 @@ use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamInterface;
+
+use function Facile\OpenIDClient\base64url_encode;
+use function json_encode;
 
 class AuthorizationServiceTest extends TestCase
 {
@@ -323,5 +327,82 @@ class AuthorizationServiceTest extends TestCase
         $tokenSet = $service->callback($openIdClient, ['code' => 'the-code', 'state' => 'whatever'], 'https://app/callback', $session);
 
         self::assertSame('the-access-token', $tokenSet->getAccessToken());
+    }
+
+    public function testCallbackRejectsMissingCHashWhenCodeAndIdTokenPresent(): void
+    {
+        $tokenSetFactory = $this->prophesize(TokenSetFactoryInterface::class);
+        $httpClient = $this->prophesize(ClientInterface::class);
+        $requestFactory = $this->prophesize(RequestFactoryInterface::class);
+        $idTokenVerifierBuilder = $this->prophesize(IdTokenVerifierBuilderInterface::class);
+        $idTokenVerifier = $this->prophesize(\Facile\JoseVerifier\IdTokenVerifierInterface::class);
+
+        $service = new AuthorizationService(
+            $tokenSetFactory->reveal(),
+            $httpClient->reveal(),
+            $requestFactory->reveal(),
+            $idTokenVerifierBuilder->reveal(),
+            $this->prophesize(TokenVerifierBuilderInterface::class)->reveal(),
+        );
+
+        $openIdClient = $this->prophesize(OpenIDClient::class);
+        $tokenSetFactory->fromArray(Argument::type('array'))->will(
+            static fn(array $args): TokenSetInterface => (new TokenSetFactory())->fromArray($args[0]),
+        );
+
+        $header = base64url_encode((string) json_encode(['alg' => 'RS256']));
+        $payload = base64url_encode((string) json_encode(['sub' => 'user123', 'iss' => 'https://op']));
+        $fakeIdToken = $header . '.' . $payload . '.signature';
+
+        $idTokenVerifierBuilder->build($openIdClient->reveal())->willReturn($idTokenVerifier->reveal());
+        $idTokenVerifier->withState(Argument::any())->willReturn($idTokenVerifier->reveal());
+        $idTokenVerifier->withCode('the-code')->willReturn($idTokenVerifier->reveal());
+        $idTokenVerifier->withAccessToken(Argument::any())->willReturn($idTokenVerifier->reveal());
+        $idTokenVerifier->withMaxAge(Argument::any())->willReturn($idTokenVerifier->reveal());
+        $idTokenVerifier->withNonce(Argument::any())->willReturn($idTokenVerifier->reveal());
+        $idTokenVerifier->verify($fakeIdToken)->willReturn(['sub' => 'user123', 'iss' => 'https://op']);
+
+        $this->expectException(OAuth2Exception::class);
+        $this->expectExceptionMessage('The id_token is missing the c_hash claim');
+
+        $service->callback($openIdClient->reveal(), ['code' => 'the-code', 'id_token' => $fakeIdToken]);
+    }
+
+    public function testCallbackAllowsMissingCHashWhenAlgIsNone(): void
+    {
+        $tokenSetFactory = $this->prophesize(TokenSetFactoryInterface::class);
+        $httpClient = $this->prophesize(ClientInterface::class);
+        $requestFactory = $this->prophesize(RequestFactoryInterface::class);
+        $idTokenVerifierBuilder = $this->prophesize(IdTokenVerifierBuilderInterface::class);
+        $idTokenVerifier = $this->prophesize(\Facile\JoseVerifier\IdTokenVerifierInterface::class);
+
+        $service = new AuthorizationService(
+            $tokenSetFactory->reveal(),
+            $httpClient->reveal(),
+            $requestFactory->reveal(),
+            $idTokenVerifierBuilder->reveal(),
+            $this->prophesize(TokenVerifierBuilderInterface::class)->reveal(),
+        );
+
+        $openIdClient = $this->prophesize(OpenIDClient::class);
+        $tokenSetFactory->fromArray(Argument::type('array'))->will(
+            static fn(array $args): TokenSetInterface => (new TokenSetFactory())->fromArray($args[0]),
+        );
+
+        $header = base64url_encode((string) json_encode(['alg' => 'none']));
+        $payload = base64url_encode((string) json_encode(['sub' => 'user123', 'iss' => 'https://op']));
+        $fakeIdToken = $header . '.' . $payload . '.';
+
+        $idTokenVerifierBuilder->build($openIdClient->reveal())->willReturn($idTokenVerifier->reveal());
+        $idTokenVerifier->withState(Argument::any())->willReturn($idTokenVerifier->reveal());
+        $idTokenVerifier->withCode(null)->willReturn($idTokenVerifier->reveal());
+        $idTokenVerifier->withAccessToken(Argument::any())->willReturn($idTokenVerifier->reveal());
+        $idTokenVerifier->withMaxAge(Argument::any())->willReturn($idTokenVerifier->reveal());
+        $idTokenVerifier->withNonce(Argument::any())->willReturn($idTokenVerifier->reveal());
+        $idTokenVerifier->verify($fakeIdToken)->willReturn(['sub' => 'user123', 'iss' => 'https://op']);
+
+        $tokenSet = $service->callback($openIdClient->reveal(), ['id_token' => $fakeIdToken]);
+
+        self::assertSame($fakeIdToken, $tokenSet->getIdToken());
     }
 }

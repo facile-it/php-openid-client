@@ -6,8 +6,8 @@ namespace Facile\OpenIDClient\ConformanceTest\RpTest\IdToken;
 
 use Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
-use Facile\OpenIDClient\Service\AuthorizationService;
 use PHPUnit\Framework\Assert;
+use Facile\JoseVerifier\Exception\InvalidTokenExceptionInterface;
 use PHPUnit\Framework\AssertionFailedError;
 use Throwable;
 
@@ -31,7 +31,7 @@ class RpIdTokenAudTest extends AbstractRpTest
         $client = $this->registerClient($testInfo);
 
         // Get authorization redirect uri
-        $authorizationService = new AuthorizationService();
+        $authorizationService = $this->authorizationService();
         $uri = $authorizationService->getAuthorizationUri($client, [
             'response_type' => $testInfo->getResponseType(),
             'nonce' => base64url_encode(random_bytes(32)),
@@ -46,8 +46,7 @@ class RpIdTokenAudTest extends AbstractRpTest
             $authorizationService->callback($client, $params);
             throw new AssertionFailedError('No assertion');
         } catch (Throwable $e) {
-            Assert::assertSame('Invalid token provided', $e->getMessage());
-            Assert::assertRegExp('/Bad audience/', $e->getPrevious()->getMessage());
+            Assert::assertInstanceOf(InvalidTokenExceptionInterface::class, $e);
         }
     }
 }

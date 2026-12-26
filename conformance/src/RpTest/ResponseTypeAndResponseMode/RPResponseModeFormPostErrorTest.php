@@ -7,7 +7,6 @@ namespace Facile\OpenIDClient\ConformanceTest\RpTest\ResponseTypeAndResponseMode
 use Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
 use Facile\OpenIDClient\Exception\OAuth2Exception;
-use Facile\OpenIDClient\Service\AuthorizationService;
 use Facile\OpenIDClient\Session\AuthSession;
 use Laminas\Diactoros\ServerRequestFactory;
 use PHPUnit\Framework\Assert;
@@ -38,7 +37,7 @@ class RPResponseModeFormPostErrorTest extends AbstractRpTest
         $client = $this->registerClient($testInfo);
 
         // Get authorization redirect uri
-        $authorizationService = new AuthorizationService();
+        $authorizationService = $this->authorizationService();
 
         $authSession = AuthSession::fromArray([
             'nonce' => base64url_encode(random_bytes(32)),
@@ -57,7 +56,7 @@ class RPResponseModeFormPostErrorTest extends AbstractRpTest
         $response = $this->httpGet($uri);
         $body = (string) $response->getBody();
 
-        preg_match_all('/<input type="hidden" name="(\w+)" value="([^"]+)"\/>/', $body, $matches);
+        preg_match_all('/<input[^>]*name="([^"]+)"[^>]*value="([^"]+)"/', $body, $matches);
         $requestBody = http_build_query(array_combine($matches[1], $matches[2]));
 
         $serverRequest = $serverRequestFactory->createServerRequest('POST', 'http://redirect.dev', [

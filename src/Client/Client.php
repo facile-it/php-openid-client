@@ -62,6 +62,11 @@ final readonly class Client implements ClientInterface
         return $this->authMethodFactory;
     }
 
+    /**
+     * HTTP client used by the services for the token, userinfo and revocation
+     * calls when set; takes precedence over the client injected into the
+     * service builders. When null the injected (or discovered) client is used.
+     */
     #[Override]
     public function getHttpClient(): ?HttpClient
     {

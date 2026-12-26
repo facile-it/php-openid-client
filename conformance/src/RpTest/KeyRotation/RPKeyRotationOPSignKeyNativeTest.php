@@ -6,7 +6,6 @@ namespace Facile\OpenIDClient\ConformanceTest\RpTest\KeyRotation;
 
 use Facile\OpenIDClient\ConformanceTest\RpTest\AbstractRpTest;
 use Facile\OpenIDClient\ConformanceTest\TestInfo;
-use Facile\OpenIDClient\Service\AuthorizationService;
 use Facile\OpenIDClient\Session\AuthSession;
 use PHPUnit\Framework\Assert;
 
@@ -32,7 +31,7 @@ class RPKeyRotationOPSignKeyNativeTest extends AbstractRpTest
         $client = $this->registerClient($testInfo);
 
         // Get authorization redirect uri
-        $authorizationService = new AuthorizationService();
+        $authorizationService = $this->authorizationService();
         $authSession = AuthSession::fromArray([
             'state' => base64url_encode(random_bytes(32)),
             'nonce' => base64url_encode(random_bytes(32)),
@@ -49,5 +48,10 @@ class RPKeyRotationOPSignKeyNativeTest extends AbstractRpTest
         $tokenSet = $authorizationService->callback($client, $params, null, $authSession);
 
         Assert::assertNotNull($tokenSet->getIdToken());
+
+        if (null !== $tokenSet->getAccessToken()) {
+            $userInfo = $this->userInfoService()->getUserInfo($client, $tokenSet);
+            Assert::assertArrayHasKey('sub', $userInfo);
+        }
     }
 }

@@ -43,7 +43,8 @@
         "psr/http-server-middleware": "^1.0",
         "spomky-labs/aes-key-wrap": "^7.0",
         "symfony/polyfill-php83": "^1.33",
-        "web-token/jwt-library": "^4.3"
+        "web-token/jwt-library": "^4.3",
+        "web-token/jwt-rsa15": "^4.3"
     },
     "autoload": {
         "files": [

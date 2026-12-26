@@ -64,6 +64,12 @@ final class ClientBuilder
         return $this;
     }
 
+    /**
+     * Sets the HTTP client used by the services for the token, userinfo and
+     * revocation calls; it takes precedence over the client injected into the
+     * service builders. Pass null to fall back to the injected (or discovered)
+     * client.
+     */
     public function setHttpClient(?HttpClient $httpClient): self
     {
         $this->httpClient = $httpClient;
